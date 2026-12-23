@@ -151,7 +151,7 @@ def build(pose):
     face=pose.get("face","feliz"); look=Vector(pose.get("look",(0,0))); ez=3.50
     for sx in(-1,1):
         x=.40*sx
-        if face=="guino" and sx==1: tube([on(x-.25,ez-.06,.03),on(x-.14,ez+.10,.04),on(x+.14,ez+.10,.04),on(x+.25,ez-.06,.03)],.036,brow)
+        if (face=="guino" and sx==1) or pose.get("blink"): tube([on(x-.25,ez-.06,.03),on(x-.14,ez+.10,.04),on(x+.14,ez+.10,.04),on(x+.25,ez-.06,.03)],.036,brow)
         else:
             e=mat("ojo%d"%sx,"#ffffff",.12); e.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value=.2; nt=e.node_tree; n=nt.nodes; L=nt.links
             tc=n.new("ShaderNodeTexCoord"); vm=n.new("ShaderNodeVectorMath"); vm.operation="DISTANCE"; vm.inputs[1].default_value=Vector((look.x-.10*sx,-1,look.y)).normalized()
@@ -166,11 +166,15 @@ def build(pose):
         tube([on(x-.23*sx,3.83+dy,.03),on(x-.02*sx,3.93+dy,.05),on(x+.25*sx,3.86+dy,.03)],.052,brow,[1.1,1.15,.65])
     if face=="hablando": w,t0,dp=.28,3.07,.27
     else: w,t0,dp=.46,3.05,.25
+    BOCAS={"cerrada":(.40,2.99,0),"chica":(.30,3.03,.10),"media":(.36,3.04,.18),"abierta":(.44,3.05,.27),"o":(.19,3.07,.25)}
+    if "m" in pose: w,t0,dp=BOCAS[pose["m"]]
     top=lambda x:t0+.10*(x/w)**2; bot=lambda x:t0+.10-(dp+.10)*(max(0,1-(x/w)**2))**.6
-    patch(top,bot,-w,w,.006,mouth)
-    te=lambda x:max(top(x)-.10*(max(0,1-(x/(w*.94))**2))**.35,bot(x)); patch(lambda x:top(x)-.003,te,-w*.94,w*.94,.02,teeth)
-    tw=w*.55; patch(lambda x:bot(x)+.01+.10*(max(0,1-(x/tw)**2))**.6,lambda x:bot(x)+.01,-tw,tw,.016,tongue)
-    tube([on(-w+2*w*i/24,top(-w+2*w*i/24),.01) for i in range(25)]+[on(w-2*w*i/40,bot(w-2*w*i/40),.01) for i in range(41)],.021,line)
+    if dp==0: tube([on(-w+2*w*i/24,top(-w+2*w*i/24),.01) for i in range(25)],.026,line)
+    else:
+        patch(top,bot,-w,w,.006,mouth)
+        te=lambda x:max(top(x)-.10*(max(0,1-(x/(w*.94))**2))**.35,bot(x)); patch(lambda x:top(x)-.003,te,-w*.94,w*.94,.02,teeth)
+        tw=w*.55; patch(lambda x:bot(x)+.01+.10*(max(0,1-(x/tw)**2))**.6,lambda x:bot(x)+.01,-tw,tw,.016,tongue)
+        tube([on(-w+2*w*i/24,top(-w+2*w*i/24),.01) for i in range(25)]+[on(w-2*w*i/40,bot(w-2*w*i/40),.01) for i in range(41)],.021,line)
     group(prev,(0,0,.42),(0,0,0),.95)
     # cinturón
     prev=set(bpy.data.objects)
