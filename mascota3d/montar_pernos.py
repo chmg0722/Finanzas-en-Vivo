@@ -220,7 +220,7 @@ def cierre(fr,v):
     if e>.01: d.rounded_rectangle((X0,546,X0+ANCHO*e,552),3,fill=ACC)
     f=ar(tam(["8370-4751"],400,62,900),62,900); sube(fr,"8370-4751",X0-4,552,f,WHITE,q(.75,1.2)); yy=552+f.size
     sube(fr,"WhatsApp",X0,yy+22,ar(54,88,800),(60,222,120),q(1.2,1.1)); g=ar(46,88,600); sube(fr,"tornillos-ferreteros.com",X0+ANCHO-g.getlength("tornillos-ferreteros.com"),yy+30,g,MUTE,q(1.55,1.1))
-TIT=[(0,TA(6)-.2,[("¿Qué amarra",0),("esta columna",2),("al concreto?",4)],258,124,(5,)),(TA(6),TA(9)-.2,[("¡Pernos",6),("de anclaje!",7)],262,176,(8,)),
+TIT=[(0,TA(6)-.2,[("¿Qué amarra",0),("esta columna",2),("al concreto?",4)],258,124,(5,)),(TA(6),TA(9)-.2,[("¡Pernos",6),("de anclaje!",7)],240,162,(8,)),
  (TA(9),TA(13)-.25,[("¡Son mi",10),("especialidad!",12)],262,160,(12,)),
  (TA(13),TA(19)-.25,[("Rectos,",13),("en L o en J",14)],262,150,(15,18)),
  (TA(29),TA(33)-.2,[("Cortados, roscados",29),("y doblados",31)],270,130,(32,)),(TA(33),T(20)-.25,[("¡A su medida!",33)],290,190,(35,)),
