@@ -1,0 +1,26 @@
+{
+  "etiqueta": "MARCHAMO 2027",
+  "voz": "JBFqnCBsd6RMkjVDRZzb",
+  "escenas": [
+    {"tipo": "texto", "lineas": ["¿Ya pagó el", "marchamo?"], "resalte": "Le pueden devolver plata",
+     "voz": "¿Ya pagó el marchamo? Revise el recibo, porque le pueden devolver plata."},
+    {"tipo": "recibo", "titulo": "Detalle del cobro", "filas": ["Impuesto a la propiedad", "Seguro obligatorio", "Otros rubros"], "extra": "Más Protección", "monto": "₡11.900",
+     "voz": "El INS incluyó un seguro voluntario de [once mil novecientos colones|₡11.900], con la casilla ya marcada."},
+    {"tipo": "texto", "lineas": ["Más", "Protección"], "resalte": "No es obligatorio",
+     "voz": "Se llama Más Protección, y no es obligatorio."},
+    {"tipo": "numero", "arriba": "Puede recuperar", "valor": 11900, "prefijo": "₡", "abajo": "Pídalos al INS",
+     "voz": "Si lo pagó cuando la casilla venía marcada, puede pedirle al INS la devolución."},
+    {"tipo": "calendario", "mes": "DICIEMBRE", "dia": "31", "abajo": "Último día para pagar",
+     "voz": "¿Todavía no ha pagado? Tiene hasta el [treinta y uno|31] de diciembre."},
+    {"tipo": "calendario", "mes": "ENERO", "dia": "1", "abajo": "Se expone a una multa", "alerta": true,
+     "voz": "Desde el primero de enero, circular sin marchamo lo expone a una multa."},
+    {"tipo": "texto", "lineas": ["Envíeselo a", "quien ya pagó"], "resalte": "Revise el recibo hoy",
+     "voz": "Envíele este video a alguien que ya pagó."}
+  ],
+  "publicacion": "¿Ya pagó el marchamo 2027? Revise si le cobraron el seguro voluntario Más Protección (₡11.900). Si la casilla venía premarcada, puede pedir la devolución al INS. #Marchamo2027 #CostaRica #FinanzasPersonales",
+  "fuentes": [
+    "https://www.nacion.com/economia/pago-el-seguro-mas-proteccion-del-ins-al-pagar-el/5EUX6KU2MBEPDAXLZGNO3D73RQ/story/",
+    "https://www.elfinancierocr.com/economia-y-politica/ins-incluyo-un-seguro-voluntario-adicional-en-la/IS2ATAUB5ZBSXJ24WNM4YKR7MY/story/",
+    "https://www.nacion.com/economia/hasta-cuando-hay-tiempo-de-pagar-el-marchamo-2027/LWYYEZUQOVHBTDD4L2XNDJVU5A/story/"
+  ]
+}

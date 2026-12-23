@@ -8,3 +8,11 @@ Cada temática tiene su carpeta en `tematicas/`:
 - `videos/`: videos terminados
 
 Para una temática nueva, copiar `tematicas/_plantilla` con otro nombre.
+
+Para crear un video a partir de un guion:
+
+```bash
+python3 herramientas/crear_video.py tematicas/futbol/guiones/001-final-cartagines.json
+```
+
+Los ganchos que usamos están en `tematicas/ganchos.md`.

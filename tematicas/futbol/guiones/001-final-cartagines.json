@@ -1,0 +1,29 @@
+{
+  "etiqueta": "LA FINAL",
+  "titulo": ["¡HORA DEL", "DESQUITE!"],
+  "voz": "JBFqnCBsd6RMkjVDRZzb",
+  "escenas": [
+    {"tipo": "texto", "lineas": ["NOS GANARON", "DOS VECES"], "resalte": "Y ahora viene la final",
+     "voz": "¡Cartaginés nos ganó las dos veces en este torneo! Y ahora viene la final."},
+    {"tipo": "marcador", "partidos": [["Cartaginés", 3, "Alajuelense", 1], ["Cartaginés", 2, "Alajuelense", 1]],
+     "voz": "Primero, [tres a uno|3 a 1]. Y después, [dos a uno|2 a 1]."},
+    {"tipo": "texto", "lineas": ["FUERA...", "¡Y DE VUELTA!"], "resalte": "El Tribunal les dio la razón",
+     "voz": "¡Y casi ni la juegan! Los sacaron en la mesa, y este lunes el Tribunal les devolvió el puesto."},
+    {"tipo": "marcador", "partidos": [["Alajuelense", 3, "Cartaginés", 1]], "abajo": "Final Copa Centroamericana",
+     "voz": "Pero ojo: en la final de la Copa Centroamericana, les ganamos [tres a uno|3 a 1]."},
+    {"tipo": "calendario", "mes": "MIÉRCOLES", "dia": "23", "abajo": "8:00 p. m. · Morera Soto", "alerta": true,
+     "voz": "La ida es este miércoles, a las ocho de la noche, en el Morera Soto."},
+    {"tipo": "texto", "lineas": ["EL QUE GANE VA", "CONTRA SAPRISSA"], "resalte": "Por el título",
+     "voz": "Y el que gane la serie, va contra Saprissa por el título."},
+    {"tipo": "texto", "lineas": ["¿Y USTEDES", "QUÉ OPINAN?"], "resalte": "COMENTEN",
+     "voz": "¿Y ustedes qué opinan? ¿Nos desquitamos, o nos ganan otra vez?"}
+  ],
+  "publicacion": "Cartaginés nos ganó las dos veces en el torneo, lo sacaron de la final en la mesa y volvió. Este miércoles 23, 8:00 p. m., en el Morera Soto. ¿Nos desquitamos? 👇 #LaLiga #Alajuelense #Cartaginés #FutbolCR",
+  "fuentes": [
+    "https://crhoy.com/deportes/unafut-confirma-fechas-y-horarios-para-la-final-entre-alajuelense-y-cartagines/",
+    "https://www.larepublica.net/cartagines-a-la-final-tribunal-de-apelaciones-fallo-a-favor-del-cuadro-brumoso/",
+    "https://es.concacaf.com/competitions/central-american-cup/news/ld-alajuelense-campeon-de-la-copa-centroamericana-2026",
+    "https://www.diarioextra.com/noticia/cartagines-triunfa-ante-la-liga-y-llega-a-la-cima-del-apertura-2026/",
+    "https://www.clarosports.com/centroamerica/futbol-cenam/alajuelense-vs-cartagines-en-vivo-resultado-y-goles-del-partido-del-apertura-2026-en-la-liga-de-costa-rica/"
+  ]
+}
