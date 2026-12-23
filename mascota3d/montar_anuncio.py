@@ -8,12 +8,17 @@ FD="/usr/share/fonts/opentype/inter/"; font=lambda s,w="ExtraBold":ImageFont.tru
 al=json.load(open(D/"al.json")); CH=list(zip(al["characters"],al["character_start_times_seconds"],al["character_end_times_seconds"]))
 rgba=lambda p:Image.open(p).convert("RGBA")
 P={p:rgba(HERE/f"transparente/{p}.png") for p in("principal","saludo","pulgar","senala")}
+import numpy as np
+def borde(im):   # difumina la sombra del piso antes de llegar al borde de la pieza
+    a=np.array(im).astype(float); h,w=a.shape[:2]; x=np.minimum(np.arange(w),w-1-np.arange(w))/230; y=(h-1-np.arange(h))/110
+    e=np.clip(np.minimum(x[None,:],y[:,None]),0,1); e=e*e*(3-2*e); al=a[...,3]; k=np.clip((al-150)/70,0,1); a[...,3]=al*(k+(1-k)*e); return Image.fromarray(a.astype("uint8"),"RGBA")
+P={k:borde(v) for k,v in P.items()}
 F=(400,375); M={m:rgba(D/f"m_{m}.png") for m in("cerrada","chica","media","abierta","o")}; BL=rgba(D/"parpadeo.png"); HAND=[rgba(D/f"mano_{i}.png") for i in range(4)]
 def soft(w,h,f=9):
     m=Image.new("L",(w,h),0); ImageDraw.Draw(m).rectangle((f,f,w-f,h-f),fill=255); return m.filter(ImageFilter.GaussianBlur(f/2.2))
 def put(base,crop,org,box):
     x0,y0,x1,y1=box; base.paste(crop.crop((x0-org[0],y0-org[1],x1-org[0],y1-org[1])),(x0,y0),soft(x1-x0,y1-y0))
-MB,EB=(440,533,704,662),(420,378,726,532)
+MB,EB=(440,546,704,662),(420,378,726,560)
 def mouth(t):
     for c,a,b in CH:
         if a<=t<b:
@@ -29,9 +34,9 @@ def sprite(pose,m,blink,hand):
     k=(pose,m,blink,hand)
     if k not in cache:
         s=P[pose].copy()
-        if hand is not None: put(s,HAND[hand],(0,400),(0,408,392,852)) if False else s.paste(HAND[hand].crop((0,8,392,452)),(0,408))
-        if m: put(s,M[m],F,MB)
+        if hand is not None: s.paste(HAND[hand].crop((0,8,392,452)),(0,408))
         if blink and pose!="pulgar": put(s,BL,F,EB)
+        if m: put(s,M[m],F,MB)
         r,g,b,a=s.split(); z=Image.new("L",s.size,0); pm=Image.composite(s.convert("RGB"),Image.new("RGB",s.size),a); pm.putalpha(a); cache[k]=pm
     return cache[k]
 def ease(x): x=min(1,max(0,x)); return x*x*(3-2*x)
