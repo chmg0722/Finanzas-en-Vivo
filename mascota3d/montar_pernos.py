@@ -1,13 +1,13 @@
 """Anuncio vertical de pernos de anclaje. Uso: python3 montar_pernos.py piezas salida.mp4 [t1,t2,... para solo fotos de prueba]"""
 import json,sys,math,subprocess,pathlib
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-D=pathlib.Path(sys.argv[1]); OUT=sys.argv[2]; HERE=pathlib.Path(__file__).resolve().parent; N=HERE/"piezas-pernos"
-W,H,FPS,OFF=1080,1920,24,.45
+D=pathlib.Path(sys.argv[1]); OUT=sys.argv[2]; HERE=pathlib.Path(__file__).resolve().parent; N=HERE/"piezas-pernos"; D3=N/"columna"
+W,H,FPS,OFF=1080,1920,24,.10
 RED,INK=(205,6,6),(24,26,27)
 FD="/usr/share/fonts/opentype/inter/"; font=lambda s,w="ExtraBold":ImageFont.truetype(f"{FD}InterDisplay-{w}.otf",s)
-CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); VEND=CH[-1][2]; MUS=30.92; DUR=round(VEND+5.22,2)
+CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); VEND=CH[-1][2]; MUS=30.92; DUR=round(VEND+OFF+3.75,2)
 TA=lambda i:WD[i][1]      # inicio (s) de la palabra i, parte nueva
-T=lambda i:WD[i+13][1]   # lo mismo en el final compartido con el primer anuncio (i>=20)
+T=lambda i:WD[i+16][1]   # lo mismo en el final compartido con el primer anuncio (i>=20)
 rgba=lambda p:Image.open(p).convert("RGBA")
 P={p:rgba(HERE/f"transparente/{p}.png") for p in("principal","saludo","pulgar","senala")}
 import numpy as np
@@ -43,7 +43,7 @@ def sprite(pose,m,blink,hand):
     return cache[k]
 def ease(x): x=min(1,max(0,x)); return x*x*(3-2*x)
 def back(x): x=min(1,max(0,x)); return 1+2.2*(x-1)**3+1.2*(x-1)**2
-SEG=[(0,"saludo"),(TA(3)-.05,"principal"),(TA(7)-.05,"senala"),(TA(13)-.05,"principal"),(TA(23)-.05,"senala"),(TA(27)-.05,"principal"),(TA(30)-.05,"pulgar"),(T(20)-.05,"principal"),(T(25)-.05,"senala"),(T(35)-.05,"pulgar"),(T(43)-.05,"saludo"),(VEND+.12,"pulgar")]
+SEG=[(0,"senala"),(TA(9)-.05,"principal"),(TA(13)-.05,"senala"),(TA(19)-.05,"principal"),(TA(29)-.05,"senala"),(TA(32)-.05,"principal"),(TA(33)-.05,"pulgar"),(T(20)-.05,"principal"),(T(25)-.05,"senala"),(T(35)-.05,"pulgar"),(T(43)-.05,"saludo"),(VEND+.12,"pulgar")]
 BEAT=.4225*.9425*DUR/MUS  # duración de un tiempo de la música
 AX,AY=555,1284
 def char(fr,t):
@@ -52,10 +52,12 @@ def char(fr,t):
     if v<0 or(0<=v<VEND and m is None): m="cerrada"
     hand=None
     if pose=="saludo": q=math.sin(v*2*math.pi*1.7); hand=0 if q<-.75 else 1 if q<-.25 else None if q<.25 else 2 if q<.75 else 3
-    blink=any(0<=v-b<.125 for b in(TA(6)+.6,TA(13)+.1,TA(23)-.1,T(22),T(29),T(44)))
+    blink=any(0<=v-b<.125 for b in(TA(12)+.6,TA(19)+.1,TA(29)-.1,T(22),T(29),T(44)))
     s=sprite(pose,m,blink,hand)
-    k=ease((v-TA(7)+.1)/.3)*(1-ease((v-T(43)+.1)/.25)*(1-ease((v-VEND-.1)/.25))); sc=1-.31*k; ax=555-15*k; ay=1284+360-(0 if t>=.3 else 1700*(1-(t/.3)**2)); ay-=(9*abs(math.sin(math.pi*t/BEAT)) if t>.8 else 0)
-    pop=.08*math.exp(-d*9)*math.cos(d*22) if i else (.20*math.exp(-(t-.3)*8)*math.cos((t-.3)*24) if t>=.3 else -.06)
+    k=(.7+.3*ease((v-TA(13)+.1)/.3))*(1-ease((v-T(43)+.1)/.25)*(1-ease((v-VEND-.1)/.25))); sc=1-.42*k; ax=555-15*k; ay=1284+360-(9*abs(math.sin(math.pi*t/BEAT)) if v>TA(9) else 0)
+    q=ease((v-TA(9)+.08)/.34)   # primero se asoma desde abajo, luego pasa al centro
+    if q<1: e=back((t-.12)/.42); sc=.62+(sc-.62)*q; ax=235+(ax-235)*q; ay=(2160+(1-e)*700)*(1-q)+ay*q
+    pop=.08*math.exp(-d*9)*math.cos(d*22) if i else 0
     talk=.010 if m in("abierta","o") else 0
     sy=sc*(1+.006*math.sin(t*3.4)-pop+talk); sx=sc*(1-.004*math.sin(t*3.4)+pop*.7-talk*.5); r=math.radians(1.3*math.sin(t*2.6)+(1.2 if pose=="senala" else 0)); c,n=math.cos(r),math.sin(r)
     A=(c/sx,n/sx,AX-(ax*c+ay*n)/sx,-n/sy,c/sy,AY-(-ax*n+ay*c)/sy)
@@ -145,7 +147,7 @@ def plano(u):   # plano del perno que se dibuja solo
     return c.resize((FW,FH),Image.LANCZOS)
 DIN={"plano":plano,"dobla":dobla,"ele":lambda u:FICHA["ele"],"jota":lambda u:FICHA["jota"]}
 #  (entra, foto, inclinación); cada grupo sale junto
-GR=[(T(20)-.10,[(TA(23)-.02,"corte",2.2),(TA(25)-.02,"roscado",-2.0),(TA(27)-.02,"dobla",1.4)]),
+GR=[(T(20)-.10,[(TA(29)-.02,"corte",2.2),(TA(30)-.02,"roscado",-2.0),(TA(32)-.08,"dobla",1.4)]),
     (T(25)-.12,[(T(20)-.02,"plano",-1.8)]),
     (T(43)-.16,[(T(35)-.02,"perno",2.3),(T(38)+.05,"ele",-2.2),(T(40)-.02,"jota",1.6)])]
 def foto(fr,n,cx,cy,sc,rot,dim,z,u):
@@ -157,7 +159,7 @@ def foto(fr,n,cx,cy,sc,rot,dim,z,u):
     c=Image.new("RGBA",(FW+160,FH+160)); c.putalpha(SH); e=Image.new("RGBA",c.size); e.paste(im,(80,80),MK); c=Image.alpha_composite(c,e)
     r_=math.radians(rot); co,si=math.cos(r_)/sc,math.sin(r_)/sc; w=h=int(1160*sc); 
     c=c.transform((w,h),Image.AFFINE,(co,-si,c.width/2-(co-si)*w/2,si,co,c.height/2-(si+co)*h/2),Image.BICUBIC); fr.paste(c,(int(cx-w/2),int(cy-h/2)),c)
-FY=815
+FY=935
 def fotos(fr,v):
     for sale,G in GR:
         if not G[0][0]<=v<sale+.3: continue
@@ -178,7 +180,7 @@ def numero(fr,v):
     if r_>2:
         q=Image.new("RGBA",(180,180)); qd=ImageDraw.Draw(q); c_=90; g=r_*3-4; qd.ellipse((c_-g,c_-g,c_+g,c_+g),fill=(37,211,102)); qd.polygon([(c_-g*.98,c_+g*.98),(c_-g*.9,c_+g*.25),(c_-g*.2,c_+g*.92)],fill=(37,211,102)); g*=.52
         qd.rounded_rectangle((c_-g*.95,c_-g*.62,c_+g*.95,c_-g*.28),6,fill="white"); qd.rounded_rectangle((c_-g*.95,c_+g*.12,c_+g*.35,c_+g*.46),6,fill="white"); q=q.resize((64,64),Image.LANCZOS); L.paste(q,(X0,9),q)
-    L.putalpha(L.getchannel("A").point(lambda p:int(p*e*(1-o)))); fr.paste(L,(0,232),L); y=330
+    L.putalpha(L.getchannel("A").point(lambda p:int(p*e*(1-o)))); fr.paste(L,(0,352),L); y=450
     for i,c in enumerate(NUM):
         w=hw if c=="-" else cw; box=Image.new("RGBA",(int(w)+2,H2)); d=ImageDraw.Draw(box); base=int(n*.80)
         if c=="-":
@@ -195,7 +197,7 @@ def numero(fr,v):
                 box=Image.new("RGBA",box.size,WHITE+(0,)); box.putalpha(Image.fromarray((acc/K*ease((v-t0)/.4)*(1-o)).astype("uint8")))
         fr.paste(box,(int(x),y),box); x+=w
     e=ease((v-T(25)+.1)/(TN[8]-T(25)+.9)); d=ImageDraw.Draw(fr); 
-    if o<.05 and e>.02: d.rounded_rectangle((X0,592,X0+ANCHO*e,602),5,fill=ACC)
+    if o<.05 and e>.02: d.rounded_rectangle((X0,712,X0+ANCHO*e,722),5,fill=ACC)
 # ---------- marca ----------
 sys.path.insert(0,str(HERE)); from logo import logo
 LG=logo(ANCHO/1790,WHITE,(232,16,20),str(HERE/"fuentes/Montserrat-SemiBold.ttf")); _k=ANCHO/1790; CX=int(1415*_k); LX=X0-int(33*_k)
@@ -210,28 +212,28 @@ def sube(fr,tx,x,y,f,col,e):
     h=int(f.size*1.35); L=Image.new("RGBA",(W,h)); ImageDraw.Draw(L).text((x,f.size+(1-e)*h*.45),tx,font=f,fill=col+(int(255*e),),anchor="ls"); fr.paste(L,(0,int(y)),L)
 def marca(fr,v):
     a,b=T(43)-.12,T(45)-.32
-    if a<=v<b+.25: pon_logo(fr,230-ease((v-b)/.25)*40,ease((v-a)/.7),suave((v-T(44)+.1)/.6),1-ease((v-b)/.25))
+    if a<=v<b+.25: pon_logo(fr,285-ease((v-b)/.25)*40,ease((v-a)/.7),suave((v-T(44)+.1)/.6),1-ease((v-b)/.25))
 def cierre(fr,v):
     u=v-VEND-.12
     if u<0: return
-    q=lambda a,d=1.0:suave((u-a)/d); pon_logo(fr,150,ease(u/.7),q(.25,.7)); d=ImageDraw.Draw(fr); e=ease((u-.5)/.9)
-    if e>.01: d.rounded_rectangle((X0,424,X0+ANCHO*e,430),3,fill=ACC)
-    f=ar(tam(["8370-4751"],400,62,900),62,900); sube(fr,"8370-4751",X0-4,430,f,WHITE,q(.75,1.2)); yy=430+f.size
+    q=lambda a,d=1.0:suave((u-a)/d); pon_logo(fr,272,ease(u/.7),q(.25,.7)); d=ImageDraw.Draw(fr); e=ease((u-.5)/.9)
+    if e>.01: d.rounded_rectangle((X0,546,X0+ANCHO*e,552),3,fill=ACC)
+    f=ar(tam(["8370-4751"],400,62,900),62,900); sube(fr,"8370-4751",X0-4,552,f,WHITE,q(.75,1.2)); yy=552+f.size
     sube(fr,"WhatsApp",X0,yy+22,ar(54,88,800),(60,222,120),q(1.2,1.1)); g=ar(46,88,600); sube(fr,"tornillos-ferreteros.com",X0+ANCHO-g.getlength("tornillos-ferreteros.com"),yy+30,g,MUTE,q(1.55,1.1))
-TIT=[(0,TA(3)-.27,[("¿Pernos",0),("de anclaje?",1)],185,190,(2,)),(TA(3),TA(7)-.27,[("¡Son mi",4),("especialidad!",6)],120,164,(6,)),
- (TA(7),TA(13)-.27,[("Rectos,",7),("en L o en J",8)],128,164,(9,12)),
- (TA(23),TA(25)-.22,[("Los",23),("cortamos",24)],128,160,(24,)),(TA(25),TA(27)-.22,[("los",25),("roscamos",26)],128,160,(26,)),
- (TA(27),TA(30)-.22,[("y los",27),("doblamos",29)],128,160,(29,)),(TA(30),T(20)-.27,[("¡A su",30),("medida!",32)],128,160,(32,)),
- (T(20),T(25)-.27,[("Mándenos su plano",33),("por WhatsApp",36)],150,150,(35,)),
- (T(35),T(43)-.27,[("Se lo enviamos",49),("a todo Costa Rica",52)],150,150,(54,55)),
- (T(45),VEND,[("Donde no falta",58),("ni un tornillo",61)],230,190,(63,))]
+TIT=[(0,TA(6)-.2,[("¿Qué amarra",0),("esta columna",2),("al concreto?",4)],258,124,(5,)),(TA(6),TA(9)-.2,[("¡Pernos",6),("de anclaje!",7)],262,176,(8,)),
+ (TA(9),TA(13)-.25,[("¡Son mi",10),("especialidad!",12)],262,160,(12,)),
+ (TA(13),TA(19)-.25,[("Rectos,",13),("en L o en J",14)],262,150,(15,18)),
+ (TA(29),TA(33)-.2,[("Cortados, roscados",29),("y doblados",31)],270,130,(32,)),(TA(33),T(20)-.25,[("¡A su medida!",33)],290,190,(35,)),
+ (T(20),T(25)-.27,[("Mándenos su plano",36),("por WhatsApp",39)],270,150,(38,)),
+ (T(35),T(43)-.27,[("Se lo enviamos",52),("a todo Costa Rica",55)],270,150,(57,58)),
+ (T(45),VEND,[("Donde no falta",61),("ni un tornillo",64)],272,165,(66,))]
 import random; random.seed(8)
 def _bo(phi,g):
     q,_=Perno(N,.30).dibuja(total=430 if phi else 380,recto=250,phi=phi,rosca=150,aro=1); c=Image.new("RGBA",(480,480)); c.alpha_composite(q,((480-q.width)//2,(480-q.height)//2)); return c.rotate(g,Image.BICUBIC)
 BO=[_bo(math.pi/2,20),_bo(math.pi,-30),_bo(0,60),_bo(math.pi/2,140),_bo(math.pi,200),_bo(0,-20)]; RAIN=[dict(im=random.choice(BO),x=random.uniform(20,1060),s=random.uniform(.55,1.05) if i%2 else random.uniform(.32,.5),d=random.uniform(0,.95),v=random.uniform(1500,2100),r=random.uniform(-260,260),a=random.uniform(0,360),front=i%2) for i in range(40)]
 def rain(fr,v,front):
     for b in RAIN:
-        u=v-TA(3)-.02-b["d"]
+        u=v-TA(9)-.02-b["d"]
         if b["front"]!=front or u<0 or u>1.6: continue
         y=-200+b["v"]*u*.55+1500*u*u
         if y>2150: continue
@@ -240,48 +242,59 @@ def rain(fr,v,front):
         fr.paste(q,(int(b["x"]-n/2),int(y)),q)
 # ---------- formas y grados ----------
 def formas(fr,v):
-    a,b=TA(7)-.12,TA(13)-.12
+    a,b=TA(13)-.12,TA(19)-.12
     if not a<=v<b+.35: return
-    s1=lambda x:1-(1-min(1,max(0,x)))**3; w=(v-TA(8))/.62; phi=math.pi/2*(ease(w)+.09*math.sin(min(1,max(0,(v-TA(8)-.5)/.4))*math.pi)*(1 if v<TA(10) else 0)+ease((v-TA(10)-.05)/.6)); phi=min(phi,math.pi)
+    s1=lambda x:1-(1-min(1,max(0,x)))**3; w=(v-TA(14))/.62; phi=math.pi/2*(ease(w)+.09*math.sin(min(1,max(0,(v-TA(14)-.5)/.4))*math.pi)*(1 if v<TA(16) else 0)+ease((v-TA(16)-.05)/.6)); phi=min(phi,math.pi)
     e=expo((v-a)/.6); o=inq((v-b)/.35); tot,rec=932,640; im,ej=PG.dibuja(total=tot,recto=rec,phi=phi,rosca=300*ease((v-a-.15)/.5),aro=ease((v-a-.45)/.35)); q,m=sombra(im)
-    ancho=tot if phi<.01 else max(rec+PG.R+PG.D/2,rec+(PG.R*math.sin(min(phi,math.pi/2))+(tot-rec-PG.R*phi)*max(0,math.cos(phi)))); x=(W-ancho)/2-(1-e)*1100+o*1150; fr.paste(q,(int(x-m),int(750-ej-m)),q)
+    ancho=tot if phi<.01 else max(rec+PG.R+PG.D/2,rec+(PG.R*math.sin(min(phi,math.pi/2))+(tot-rec-PG.R*phi)*max(0,math.cos(phi)))); x=(W-ancho)/2-(1-e)*1100+o*1150; fr.paste(q,(int(x-m),int(872-ej-m)),q)
 COL={36:(74,150,255),55:(255,200,20),105:(255,60,52)}
 def _col(g):
-    q,_=Perno(N,.52).dibuja(total=1095,recto=1095,rosca=330,aro=1,punta=g); return sombra(q.transpose(Image.ROTATE_270),18,16,.6)
+    q,_=Perno(N,.52).dibuja(total=968,recto=968,rosca=330,aro=1,punta=g); return sombra(q.transpose(Image.ROTATE_270),18,16,.6)
 GC={g:_col(g) for g in COL}
 def grados(fr,v):
-    b=TA(23)-.12
-    if not TA(13)-.1<=v<b+.35: return
+    b=TA(29)-.12
+    if not TA(19)-.1<=v<b+.35: return
     o=inq((v-b)/.35)
-    for g,i,x in((36,14,216),(55,17,540),(105,21,864)):
+    for g,i,x in((36,20,216),(55,23,540),(105,27,864)):
         e=expo((v-TA(i)+.08)/.6)
         if e<=0: continue
-        q,m=GC[g]; fr.paste(q,(int(x-q.width/2),int(545-m+(1-e)*1300+o*1500)),q)
+        q,m=GC[g]; fr.paste(q,(int(x-q.width/2),int(672-m+(1-e)*1300+o*1500)),q)
 def numeros(fr,v):
-    b=TA(23)-.22
-    if not TA(13)-.1<=v<b+.2: return
-    o=inq((v-b)/.2); d=ImageDraw.Draw(fr); e=expo((v-TA(13)+.07)/.42)*(1-o); L=Image.new("RGBA",(W,130)); q=ImageDraw.Draw(L); q.text((X0,100+(1-e)*120),"Grado",font=ar(104),fill=WHITE,anchor="ls"); q.text((X0+ANCHO,100+(1-e)*120),"ASTM F1554",font=ar(56,88,600),fill=MUTE,anchor="rs"); fr.paste(L,(0,130),L)
-    for g,i,x in((36,14,216),(55,17,540),(105,21,864)):
+    b=TA(29)-.22
+    if not TA(19)-.1<=v<b+.2: return
+    o=inq((v-b)/.2); d=ImageDraw.Draw(fr); e=expo((v-TA(19)+.07)/.42)*(1-o); L=Image.new("RGBA",(W,130)); q=ImageDraw.Draw(L); q.text((X0,100+(1-e)*120),"Grado",font=ar(104),fill=WHITE,anchor="ls"); q.text((X0+ANCHO,100+(1-e)*120),"ASTM F1554",font=ar(56,88,600),fill=MUTE,anchor="rs"); fr.paste(L,(0,255),L)
+    for g,i,x in((36,20,216),(55,23,540),(105,27,864)):
         e=expo((v-TA(i)+.07)/.5)*(1-o)
         if e<=0: continue
-        f=ar(215,62,900); L=Image.new("RGBA",(330,215)); ImageDraw.Draw(L).text((165,190+(1-e)*215),str(g),font=f,fill=COL[g],anchor="ms"); fr.paste(L,(x-165,300),L)
+        f=ar(215,62,900); L=Image.new("RGBA",(330,215)); ImageDraw.Draw(L).text((165,190+(1-e)*215),str(g),font=f,fill=COL[g],anchor="ms"); fr.paste(L,(x-165,425),L)
+# ---------- escena 3D ----------
+CORTE=TA(6)-.06; FIN3=TA(9)-.08; t3=lambda v:v+OFF
+_som=Image.fromarray((np.clip(1-np.arange(H)/1000,0,1)**.8*150).astype("uint8")[:,None].repeat(W,1))
+def escena(v):
+    a=v<CORTE; q=t3(v) if a else v-CORTE; n=int(q*FPS+.01); im=Image.open(D3/f"{'A' if a else 'B'}{min(n,62 if a else 32):04d}.jpg").convert("RGB").resize((W,H),Image.LANCZOS)
+    return Image.composite(Image.new("RGB",(W,H),(8,9,11)),im,_som)
 def cam(fr,v):   # acercamientos: (zoom, centro y, destino y)
-    K=[(-9,1.38,850,1090),(TA(3)-.05,1.0,960,960),(T(43)-.05,1.36,850,1090),(VEND+.12,1.0,960,960)]
+    K=[(-9,1.0,960,960),(T(43)-.05,1.36,850,1090),(VEND+.12,1.0,960,960)]
     i=max(j for j,q in enumerate(K) if v>=q[0]); e=ease((v-K[i][0])/.16); A=K[max(i-1,0)]; B=K[i]; z,cy,dy=(A[n]+(B[n]-A[n])*e for n in(1,2,3)); z*=1+.012*min(2,v-max(B[0],0)) if v>B[0] else 1
-    sx=math.sin(v*90)*14*math.exp(-(v+OFF-.3)*9) if v+OFF>.3 else 0
+    u=t3(v)-.62; sx=math.sin(u*90)*17*math.exp(-u*9) if 0<u<1 else 0
     return fr if abs(z-1)<.001 and abs(sx)<.3 else fr.transform((W,H),Image.AFFINE,(1/z,0,540-540/z,0,1/z,cy-(dy+sx)/z),Image.BICUBIC)
 BG=Image.open(D/"fondo.png").convert("RGB")
 _y=np.arange(H)[:,None,None]; _k=.74-.44*np.clip((_y-650)/750,0,1); BG=Image.fromarray((np.array(BG.convert("RGB"))*(1-_k)+np.array((17,18,20))*_k).astype("uint8")).convert(BG.mode)
 def frame(t):
-    v=t-OFF; fr=BG.copy(); rain(fr,v,0); fotos(fr,v); formas(fr,v); grados(fr,v); fr=char(fr,t); rain(fr,v,1); fr=cam(fr,v)
+    v=t-OFF
+    if v<FIN3: fr=cam(char(escena(v),t),v)
+    else: fr=_taller(t,v)
     for a,b,l,y,mx,hot in TIT: titular(fr,v,a,b,l,y,mx,hot)
     numeros(fr,v); numero(fr,v); marca(fr,v); cierre(fr,v)
+    return fr
+def _taller(t,v):
+    fr=BG.copy(); rain(fr,v,0); fotos(fr,v); formas(fr,v); grados(fr,v); fr=char(fr,t); rain(fr,v,1); fr=cam(fr,v)
     return fr
 if len(sys.argv)>3:
     ts=[float(x) for x in sys.argv[3].split(",")]; o=Image.new("RGB",(360*len(ts),640))
     for i,t in enumerate(ts): o.paste(frame(t).resize((360,640),Image.LANCZOS),(360*i,0))
     o.save(OUT); sys.exit()
-ev=[("golpe",.28),("lluvia",OFF+TA(3)+.25),("whoosh",OFF+TA(3)-.15),("whoosh",OFF+TA(7)-.2),("whoosh",OFF+TA(8)-.05),("whoosh",OFF+TA(10)),("recibe",OFF+TA(14)+.1),("recibe",OFF+TA(17)+.1),("recibe",OFF+TA(21)+.1),("whoosh",OFF+T(25)-.2),("whoosh",OFF+T(43)-.2),("logo",OFF+VEND+.12)]+[("recibe",OFF+t+.12) for _,G in GR for t,_,_ in G]+[("clink",OFF+T(i)+.35) for i in(25,28,29,32)]
+ev=[("golpe",.60),("logo",OFF+CORTE),*[("clink",1.45+.13*i) for i in range(4)],("lluvia",OFF+TA(9)+.25),("whoosh",OFF+TA(9)-.15),("whoosh",OFF+TA(13)-.2),("whoosh",OFF+TA(14)-.05),("whoosh",OFF+TA(16)),("recibe",OFF+TA(20)+.1),("recibe",OFF+TA(23)+.1),("recibe",OFF+TA(27)+.1),("whoosh",OFF+T(25)-.2),("whoosh",OFF+T(43)-.2),("logo",OFF+VEND+.12)]+[("recibe",OFF+t+.12) for _,G in GR for t,_,_ in G]+[("clink",OFF+T(i)+.35) for i in(25,28,29,32)]
 VOL=dict(envia=.5,recibe=.38,golpe=.8,lluvia=.55,whoosh=.35,clink=.16,logo=.75)
 inp=[x for n,_ in ev for x in("-i",str(D/f"{n}.wav"))]; ms=lambda x:int(max(0,x)*1000)
 af=f"[1:a]adelay={ms(OFF)},apad[v];[v]asplit[v1][v2];[2:a]atempo={MUS/DUR:.4f},aformat=channel_layouts=stereo,volume=0.42[m];[m][v2]sidechaincompress=threshold=0.04:ratio=5:attack=15:release=250[mm];"+"".join(f"[{i+3}:a]volume={VOL[n]},adelay={ms(t)}[e{i}];" for i,(n,t) in enumerate(ev))+"[v1][mm]"+"".join(f"[e{i}]" for i in range(len(ev)))+f"amix=inputs={len(ev)+2}:normalize=0:duration=longest,loudnorm=I=-14:TP=-1.5,afade=t=out:st={DUR-.35}:d=0.35[a]"
