@@ -2,10 +2,11 @@
 import json,sys,math,subprocess,pathlib
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 D=pathlib.Path(sys.argv[1]); OUT=sys.argv[2]; HERE=pathlib.Path(__file__).parent
-W,H,FPS,OFF,DUR=1080,1920,24,.25,17.6
+W,H,FPS,OFF=1080,1920,24,.45
 RED,INK=(205,6,6),(24,26,27)
 FD="/usr/share/fonts/opentype/inter/"; font=lambda s,w="ExtraBold":ImageFont.truetype(f"{FD}InterDisplay-{w}.otf",s)
-al=json.load(open(D/"al.json")); CH=list(zip(al["characters"],al["character_start_times_seconds"],al["character_end_times_seconds"]))
+CH=json.load(open(D/"chars.json")); WD=json.load(open(D/"words.json")); VEND=CH[-1][2]; DUR=round(VEND+OFF+2.5,2)
+T=lambda i:WD[i][1]   # inicio (s) de la palabra i
 rgba=lambda p:Image.open(p).convert("RGBA")
 P={p:rgba(HERE/f"transparente/{p}.png") for p in("principal","saludo","pulgar","senala")}
 import numpy as np
@@ -41,18 +42,19 @@ def sprite(pose,m,blink,hand):
     return cache[k]
 def ease(x): x=min(1,max(0,x)); return x*x*(3-2*x)
 def back(x): x=min(1,max(0,x)); return 1+2.2*(x-1)**3+1.2*(x-1)**2
-SEG=[(0,"saludo"),(2.6,"principal"),(7.3,"senala"),(12.95,"pulgar")]
+SEG=[(0,"saludo"),(T(4)-.05,"principal"),(T(8)-.05,"senala"),(T(20)-.05,"principal"),(T(25)-.05,"senala"),(T(33)-.05,"pulgar"),(T(40)-.05,"saludo"),(VEND+.12,"pulgar")]
+BEAT=.4225  # duración de un tiempo de la música
 AX,AY=555,1284
 def char(fr,t):
     v=t-OFF; i=max(j for j,(a,_) in enumerate(SEG) if v>=a or j==0); t0,pose=SEG[i]; d=v-t0
-    m=mouth(math.floor((v+.03)*12)/12) if v<15.42 else None
-    if v<0 or(0<=v<15.42 and m is None): m="cerrada"
+    m=mouth(math.floor((v+.03)*12)/12) if v<VEND else None
+    if v<0 or(0<=v<VEND and m is None): m="cerrada"
     hand=None
     if pose=="saludo": q=math.sin(v*2*math.pi*1.7); hand=0 if q<-.75 else 1 if q<-.25 else None if q<.25 else 2 if q<.75 else 3
-    blink=any(0<=v-b<.125 for b in(1.15,3.5,5.75,8.4,10.6,12.3))
+    blink=any(0<=v-b<.125 for b in(T(3)+.75,T(13)+.5,T(22),T(29),T(41)))
     s=sprite(pose,m,blink,hand)
-    k=ease((v-2.45)/.35)*(1-ease((v-7.1)/.35)); sc=1-.28*k; ax=555-215*k; ay=1284+360
-    pop=.07*math.exp(-d*9)*math.cos(d*22) if i or d>0 else 0
+    k=ease((v-T(8)+.1)/.3)*(1-ease((v-T(20)+.1)/.3)); sc=1-.28*k; ax=555-215*k; ay=1284+360-(0 if t>=.3 else 1700*(1-(t/.3)**2)); ay-=(9*abs(math.sin(math.pi*t/BEAT)) if t>.8 else 0)
+    pop=.08*math.exp(-d*9)*math.cos(d*22) if i else (.20*math.exp(-(t-.3)*8)*math.cos((t-.3)*24) if t>=.3 else -.06)
     talk=.010 if m in("abierta","o") else 0
     sy=sc*(1+.006*math.sin(t*3.4)-pop+talk); sx=sc*(1-.004*math.sin(t*3.4)+pop*.7-talk*.5); r=math.radians(1.3*math.sin(t*2.6)+(1.2 if pose=="senala" else 0)); c,n=math.cos(r),math.sin(r)
     A=(c/sx,n/sx,AX-(ax*c+ay*n)/sx,-n/sy,c/sy,AY-(-ax*n+ay*c)/sy)
@@ -62,7 +64,7 @@ def card(w,h,img,pad=0,fit=False):
     c=Image.new("RGBA",(w+60,h+60)); sh=Image.new("RGBA",c.size); ImageDraw.Draw(sh).rounded_rectangle((30,38,30+w,38+h),26,fill=(0,0,0,90)); c=sh.filter(ImageFilter.GaussianBlur(12))
     b=Image.new("RGB",(w,h),"white"); r=(min if fit else max)((w-2*pad)/img.width,(h-2*pad)/img.height); i=img.resize((round(img.width*r),round(img.height*r)),Image.LANCZOS); b.paste(i,((w-i.width)//2,(h-i.height)//2))
     mk=Image.new("L",(w,h),0); ImageDraw.Draw(mk).rounded_rectangle((0,0,w-1,h-1),26,fill=255); c.paste(b,(30,30),mk); return c
-C1=card(900,230,Image.open(D/"perno.jpg").convert("RGB"),22,True); C2=card(400,400,Image.open(D/"tarima.jpg").convert("RGB").crop((250,130,660+250-0,520)))
+C1=card(940,250,Image.open(D/"perno.jpg").convert("RGB"),22,True); C2=card(940,310,Image.open(D/"tarima.jpg").convert("RGB").crop((0,95,1012,430)))
 def show(fr,im,cx,cy,s,a=1):
     if s<=.02 or a<=0: return
     q=im if abs(s-1)<.004 else im.resize((max(1,int(im.width*s)),max(1,int(im.height*s))),Image.BICUBIC)
@@ -79,7 +81,31 @@ def pill(words,fs,bg,fg,hi=None,act=-1):
         x=(bw-ws[r])/2
         for i,w in l: d.text((x,22+r*lh+lh/2),w,font=f,fill=hi if i==act and hi else fg,anchor="lm"); x+=f.getlength(w)+sp
     return im
-CAP=[(0,1.2,"¿Le falta | un tornillo?",(0,.22,9,.50,.59)),(1.23,2.58,"¡Aquí lo tenemos!",(1.23,1.78,1.9)),(2.62,3.97,"En Tornillos MG",(2.62,2.84,3.41)),(3.99,5.44,"fabricamos | pernos de anclaje",(3.99,9,4.62,4.93,5.02)),(5.46,7.3,"y placas de acero | a la medida",(5.46,5.55,5.94,6.05,99,6.46,6.51,6.61)),(7.35,8.48,"Mándenos | las medidas",(7.35,99,7.87,8.03)),(8.5,9.76,"o el plano | por WhatsApp",(8.5,8.56,8.65,99,8.93,9.12)),(12.98,14.1,"¡Y se lo enviamos",(12.98,13.32,13.43,13.53)),(14.12,15.6,"a todo Costa Rica!",(14.0,14.12,14.42,14.7))]
+G=[("¿Le falta | un tornillo?",0),("¡A mí | me sobran!",4),("¿Pernos de anclaje?",8),("¡Se los fabricamos!",11),("¿Placas de acero?",14),("¡A la medida!",17),("Mándenos su plano | por WhatsApp",20),(None,25),("¡Y se lo enviamos",33),("a todo Costa Rica!",37),("Tornillos MG",40),("¡donde no falta | ni un tornillo!",42)]
+CAP=[]
+for j,(tx,i) in enumerate(G):
+    if tx is None: continue
+    n=i; ts=[]
+    for w in tx.split():
+        if w=="|": ts.append(99)
+        else: ts.append(T(n)); n+=1
+    CAP.append((T(i),T(G[j+1][1])-.02 if j+1<len(G) else VEND+.12,tx,ts,j in(0,1,11)))
+import random; random.seed(8)
+BO=[rgba(D/f"b{i}.png") for i in range(6)]; RAIN=[dict(im=random.choice(BO),x=random.uniform(20,1060),s=random.uniform(.55,1.05) if i%2 else random.uniform(.32,.5),d=random.uniform(0,.95),v=random.uniform(1500,2100),r=random.uniform(-260,260),a=random.uniform(0,360),front=i%2) for i in range(40)]
+def rain(fr,v,front):
+    for b in RAIN:
+        u=v-T(4)-.12-b["d"]
+        if b["front"]!=front or u<0 or u>1.6: continue
+        y=-200+b["v"]*u*.55+1500*u*u
+        if y>2150: continue
+        n=int(300*b["s"]); q=b["im"].resize((n,n)).rotate(b["a"]+b["r"]*u,Image.BICUBIC)
+        if front and b["s"]>.8: q=q.filter(ImageFilter.GaussianBlur(2))
+        fr.paste(q,(int(b["x"]-n/2),int(y)),q)
+def cam(fr,v):   # acercamientos: (zoom, centro y, destino y)
+    K=[(-9,1.38,850,1090),(T(4)-.05,1.0,960,960),(T(20)-.05,1.24,900,1040),(T(25)-.05,1.0,960,960),(T(33)-.05,1.12,900,1000),(T(40)-.05,1.36,850,1090),(VEND+.12,1.0,960,960)]
+    i=max(j for j,q in enumerate(K) if v>=q[0]); e=ease((v-K[i][0])/.16); A=K[max(i-1,0)]; B=K[i]; z,cy,dy=(A[n]+(B[n]-A[n])*e for n in(1,2,3)); z*=1+.012*min(2,v-max(B[0],0)) if v>B[0] else 1
+    sx=math.sin(v*90)*14*math.exp(-(v+OFF-.3)*9) if v+OFF>.3 else 0
+    return fr if abs(z-1)<.001 and abs(sx)<.3 else fr.transform((W,H),Image.AFFINE,(1/z,0,540-540/z,0,1/z,cy-(dy+sx)/z),Image.BICUBIC)
 def wa():
     im=Image.new("RGBA",(900,230)); d=ImageDraw.Draw(im); d.rounded_rectangle((0,0,899,229),28,fill=RED); d.text((450,58),"WhatsApp",font=font(54,"Bold"),fill="white",anchor="mm"); d.text((450,148),"8370-4751",font=font(136,"Black"),fill="white",anchor="mm"); return im
 def final():
@@ -91,21 +117,23 @@ def final():
     d.text((310,78),"TORNILLOS MG",font=font(76,"Black"),fill=INK,anchor="lm"); d.text((312,140),"y Servicios Ferreteros",font=font(42,"SemiBold"),fill=INK,anchor="lm"); d.text((312,202),"WhatsApp 8370-4751",font=font(50),fill=RED,anchor="lm"); d.text((312,254),"tornillos-ferreteros.com",font=font(38,"SemiBold"),fill=INK,anchor="lm"); return im
 WA,FIN=wa(),final(); BG=Image.open(D/"fondo.png").convert("RGB")
 def frame(t):
-    v=t-OFF; z=1+.045*t/DUR; fr=BG.transform((W,H),Image.AFFINE,(1/z,0,540-540/z,0,1/z,1644-1644/z),Image.BICUBIC); fr=char(fr,t)
-    e=1-ease((v-7.05)/.2)
-    if 4.4<v<7.3: show(fr,C1,540,665,back((v-4.4)/.3)*max(e,.01))
-    if 5.5<v<7.3: show(fr,C2,800,1040,back((v-5.5)/.3)*max(e,.01))
-    for a,b,tx,ts in CAP:
-        if a<=v<b+.02 or(a==0 and v<0): 
-            act=max([i for i,x in enumerate(ts) if x<=v] or[0]); show(fr,pill(tx.split(),82,(255,255,255,255),INK,RED,act),540,400,.9+.1*back((v-a)/.15) if v>=0 else .9)
-    if 9.78<=v<12.96: show(fr,WA,540,385,.85+.15*back((v-9.78)/.25))
-    if v>=15.62: show(fr,FIN,540,370,.85+.15*back((v-15.62)/.25))
+    v=t-OFF; fr=BG.copy(); rain(fr,v,0); fr=char(fr,t); rain(fr,v,1); fr=cam(fr,v)
+    for a,b,C,cy in((T(8)+.05,T(14)-.1,C1,660),(T(14)+.05,T(20)-.1,C2,680)):
+        if a<v<b+.12: show(fr,C,540,cy,back((v-a)/.25)*max(1-ease((v-b)/.12),.01))
+    for a,b,tx,ts,big in CAP:
+        if a<=v<b:
+            act=max([i for i,x in enumerate(ts) if x<=v] or[0]); show(fr,pill(tx.split(),104 if big else 84,(255,255,255,255),INK,RED,act),540,335 if tx.startswith("¡A mí") else 395,.8+.2*back((v-a)/.16))
+    if T(25)-.02<=v<T(33)-.02: show(fr,WA,540,365,(.8+.2*back((v-T(25))/.22))*(1+.012*math.sin(v*2*math.pi/BEAT)))
+    if v>=VEND+.12: show(fr,FIN,540,345,.8+.2*back((v-VEND-.12)/.25))
     return fr
 if len(sys.argv)>3:
     ts=[float(x) for x in sys.argv[3].split(",")]; o=Image.new("RGB",(360*len(ts),640))
     for i,t in enumerate(ts): o.paste(frame(t).resize((360,640),Image.LANCZOS),(360*i,0))
     o.save(OUT); sys.exit()
-af="[1:a]adelay=250|250,apad[v];[v]asplit[v1][v2];[2:a]volume=0.20[m];[m][v2]sidechaincompress=threshold=0.05:ratio=4:release=300[mm];[v1][mm]amix=inputs=2:normalize=0,loudnorm=I=-15:TP=-1.5,afade=t=out:st=%.2f:d=0.9[a]"%(DUR-.9)
-p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(D/"voz.mp3"),"-i",str(D/"mus.mp3"),"-filter_complex",af,"-map","0:v","-map","[a]","-t",str(DUR),"-c:v","libx264","-crf","18","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",OUT],stdin=subprocess.PIPE)
+ev=[("golpe",.28),("lluvia",OFF+T(4)+.35),("whoosh",OFF+T(4)-.15),("whoosh",OFF+T(8)-.15),("clink",OFF+T(8)+.08),("clink",OFF+T(14)+.08),("whoosh",OFF+T(20)-.15),("clink",OFF+T(25)),("whoosh",OFF+T(33)-.15),("whoosh",OFF+T(40)-.15),("logo",OFF+VEND+.12)]
+VOL=dict(golpe=.8,lluvia=.55,whoosh=.35,clink=.4,logo=.75)
+inp=[x for n,_ in ev for x in("-i",str(D/f"{n}.wav"))]; ms=lambda x:int(max(0,x)*1000)
+af=f"[1:a]adelay={ms(OFF)},apad[v];[v]asplit[v1][v2];[2:a]atempo={20/DUR:.4f},aformat=channel_layouts=stereo,volume=0.42[m];[m][v2]sidechaincompress=threshold=0.04:ratio=5:attack=15:release=250[mm];"+"".join(f"[{i+3}:a]volume={VOL[n]},adelay={ms(t)}[e{i}];" for i,(n,t) in enumerate(ev))+"[v1][mm]"+"".join(f"[e{i}]" for i in range(len(ev)))+f"amix=inputs={len(ev)+2}:normalize=0:duration=longest,loudnorm=I=-14:TP=-1.5,afade=t=out:st={DUR-.35}:d=0.35[a]"
+p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(D/"voz.wav"),"-i",str(D/"mus.mp3"),*inp,"-filter_complex",af,"-map","0:v","-map","[a]","-t",str(DUR),"-c:v","libx264","-crf","18","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",OUT],stdin=subprocess.PIPE)
 for i in range(int(DUR*FPS)): p.stdin.write(frame(i/FPS).tobytes())
 p.stdin.close(); sys.exit(p.wait())
