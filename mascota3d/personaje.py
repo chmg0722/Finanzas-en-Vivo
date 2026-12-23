@@ -83,8 +83,7 @@ def thread(r0,z0,z1,m,pitch=.25,amp=.12,n=160):
         if z<z0+.11: return r
         env=min(1,(z-z0-.1)/.12); t=((z/pitch)-a/(2*math.pi))%1; q=1-abs(2*t-1); q=min(1,max(0,(q-.15)/.6)); return r+amp*env*q*q*(3-2*q)
     return lathe(prof,m,n,rf)
-MGM=[(80,115),(112,78),(228,78),(322,177),(368,177),(460,95),(593,95),(593,765),(565,787),(565,978),(452,877),(452,330),(418,327),(347,398),(270,330),(233,340),(233,475),(380,625),(380,788),(80,527)]
-MGG=[(636,98),(1131,98),(1131,236),(774,236),(774,638),(808,650),(942,516),(934,480),(863,480),(863,342),(1131,342),(1131,548),(660,981),(565,978),(565,787),(636,797)]
+MG_=[(80,119),(108,78),(231,78),(345,196),(461,78),(592,78),(592,766),(621,799),(642,774),(642,78),(1131,78),(1131,231),(774,231),(774,652),(975,461),(958,443),(872,443),(872,317),(1131,317),(1131,508),(621,1006),(456,854),(456,286),(344,396),(223,286),(223,466),(379,599),(379,779),(80,512)]  # emblema del logo nuevo (diciembre)
 
 def helmet(red,white,dark):
     old=set(bpy.data.objects); AX,AY,AZ=1.60,1.46,1.02; n=192; K=56; v=[];f=[]
@@ -108,7 +107,7 @@ def helmet(red,white,dark):
     add(mesh(v,f),red)
     # emblema MG adaptado a la curva
     bpy.context.view_layer.update(); k=.76/1051; cu=bpy.data.curves.new("mg","CURVE"); cu.dimensions="2D"; cu.fill_mode="BOTH"; cu.extrude=.03
-    for P in(MGM,MGG):
+    for P in(MG_,):
         s=cu.splines.new("POLY"); s.points.add(len(P)-1); s.use_cyclic_u=True
         for i,(px,py) in enumerate(P): s.points[i].co=((px-605)*k,(530-py)*k,0,1)
     o=add(cu,white,smooth=False); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.convert(target="MESH"); o=bpy.context.object
