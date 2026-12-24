@@ -14,7 +14,8 @@ icono = lambda n: re.sub(r"<title>.*?</title>", "", (ICONOS / f"{n}.svg").read_t
 im = lambda n: next(IM.glob(n + "*.jpg")); po = lambda n: next(PUB.glob(f"{n}-portada-*.jpg"))
 F = dict(   # fuentes: nombre corto y enlace
     ucr=("Encuesta Actualidades 2026, UCR", "https://semanariouniversidad.com/universitarias/encuesta-ucr-casi-la-mitad-de-los-costarricenses-usa-las-redes-sociales-mas-tiempo-del-deseado/"),
-    red=("RED506 2026, El Financiero", "https://www.elfinancierocr.com/tecnologia/red506-cinco-datos-clave-del-consumo-digital-en/U3VOQTP3JRHJFLXFHWLE7S42JE/story/"),
+    red=("RED506 2026, La Nación", "https://www.nacion.com/economia/tiktok-gana-participacion-entre-los-adultos-en/PKKTJWS4GBH4JDMWWMTONAU354/story/"),
+    compras=("Deloitte 2026, El Financiero", "https://www.elfinancierocr.com/tecnologia/de-compras-en-navidad-como-usan-los-consumidores/KRYN3V7UJVAWJO2RENOX44D5AU/story/"),
     cicom=("CICOM-UCR, mayo de 2026", "https://www.ucr.ac.cr/noticias/2026/5/27/un-estudio-desmonta-mitos-sobre-el-uso-de-las-plataformas-digitales-en-costa-rica.html"),
     pymes=("Pymes y redes, El Financiero", "https://www.elfinancierocr.com/tecnologia/como-deben-usar-las-pymes-las-redes-sociales-en/DEFQTE6Z4RDQDJ6SBRSVLZUJWI/story/"),
     metri=("Metricool 2027, MarketingNews", "https://www.marketingnews.es/investigacion/noticia/1196526031605/redes-sociales-en-2027-por-que-publicar-mas-ya-no-funciona.1.html"),
@@ -61,8 +62,8 @@ P.append(("n", f"""<h1>En corto</h1><div class="co">
 P.append(("", f"""<h1 class="a">Facebook tiene más gente.<br>TikTok, más tiempo.</h1>
 {barras("Quiénes la usan", "De cada 100 adultos con celular", [("Facebook", 67.5), ("TikTok", 44.1), ("Instagram", 40.8)])}
 {barras("Dónde pasan el tiempo", "Del tiempo que dedican a ver contenido", [("TikTok", 32), ("YouTube", 25), ("Instagram", 19)])}
-{barras("Dónde averiguan de negocios y productos", "Porcentaje que usa cada red para eso", [("Facebook, YouTube y X", 60), ("TikTok", 35), ("Instagram", 33)])}
-{fu("ucr", "red")}"""))
+{barras("Dónde averiguan antes de comprar", "Para las compras de fin de año, en Costa Rica", [("Facebook, YouTube y X", 60), ("TikTok", 35), ("Instagram", 33)])}
+{fu("ucr", "red", "compras")}"""))
 P.append(("", f"""<h1>Qué poner en cada red</h1>
 {red("facebook", "Facebook", "Para vender", "Los Reels del bichito, fotos de producto y trabajos entregados, siempre con su WhatsApp.", im("2027-02-12"))}
 {red("tiktok", "TikTok", "Para que lo descubran", "Trivias, humor y taller. Cada video se muestra según el interés de la persona, aunque usted tenga pocos seguidores.", po(4))}
@@ -94,7 +95,7 @@ P.append(("", f"""<h1>Cómo llevar más lejos al bichito</h1><p class="en">Sus v
 ("Pregunte de verdad.", "«¿Usted la sabía?» sirve. «Etiquete», «comparta» o «comente A» le bajan el alcance en Facebook. Ya cambié sus textos."),
 ("Conteste las dudas buenas con otro video.", ""),
 ("Si uno pega, saque la segunda parte esa semana.", ""),
-("Pruebe dos arranques.", "El Reel de prueba de Instagram sale primero a gente que no lo sigue. Pide unos 200 seguidores."),
+("Pruebe dos arranques.", "El Reel de prueba de Instagram sale primero a gente que no lo sigue. Pide cuenta de negocio y unos 200 seguidores."),
 ("Invite gente del oficio.", "Un soldador o una ingeniera que conteste la trivia."),
 ("Pague pauta solo al video que ya funcionó,", "con botón de WhatsApp.")])}
 {fu("agua", "cebo", "prueba", "prueba2")}"""))
@@ -141,10 +142,10 @@ P.append(("", f"""<h1>Diez minutos cada lunes</h1><div class="tb">
 <div><b>Envíos y compartidos</b><p>Si un video pasa lo normal, haga la segunda parte.</p></div>
 <div><b>Tiempo visto</b><p>Si se van al inicio, cambie la primera frase.</p></div>
 <div><b>Seguidores</b><p>De último. Solos no venden.</p></div></div>
-<div class="no"><b>450 %</b><p>más interacción por publicación tuvieron las cuentas que publicaron cada semana durante 20 semanas o más, contra las que publicaron menos de cinco veces.</p></div>
+<div class="no"><b>450 %</b><p>más interacción por publicación tuvieron las cuentas que publicaron en 20 semanas o más, de 26, contra las que lo hicieron en cuatro o menos.</p></div>
 <p class="gr">Dele cinco meses antes de juzgar. La constancia vale más que la cantidad.</p>
 {fu("buffer")}"""))
-P.append(("", f"""<h1>Fuentes y límites</h1><p class="en">Leí los resúmenes de estas fuentes, no los informes completos. Varias son de otros países y de otros productos. Todo esto sube las opciones de que un video se haga viral, pero nadie lo puede garantizar.</p>
+P.append(("", f"""<h1>Fuentes y límites</h1><p class="en">Comprobé en su página original los datos de la UCR, La Nación, El Financiero, Buffer, TikTok y Sin Libreto. De las demás leí un resumen. Varias son de otros países y de otros productos. Todo esto sube las opciones de que un video se haga viral, pero nadie lo puede garantizar.</p>
 <div class="fs">{"".join(f'<a href="{E(F[k][1])}">{E(F[k][0])}</a>' for k in usadas)}</div>"""))
 
 CSS = f"""@font-face{{font-family:A;src:url({(AQUI / "fuentes/Archivo.ttf").as_uri()});font-weight:100 900;font-stretch:62% 125%}}@page{{size:1080px 1344px;margin:0}}*{{box-sizing:border-box;margin:0;padding:0}}

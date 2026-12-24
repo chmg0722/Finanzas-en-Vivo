@@ -547,18 +547,19 @@ def portada_bichito():   # la sombra del bichito es una ciudad en construcción
     e = mascota(pj.POSES["principal"]); per = [o for o in bpy.data.objects if o.type in ("MESH", "CURVE")]; e.location = (.45, 0, 0); e.rotation_euler = (0, 0, rad(-8))
     _dos_soles(*_ciudad((-.60, 1.50)), per)
     ambiente("sky.exr", .30, 120, sat=.08, fondo="#dedede"); softbox((-9, -9, 5), (.2, 0, 2.5), 3, 9, 4, (1, .95, .88), solo_brillo=True); softbox((8, -10, 5), (.2, 0, 2.5), 2, 9, 3, (.9, .94, 1), solo_brillo=True)
-    camara((0, -44, 6.2), (0, 0, 3.75), 68, 24, (.45, -.8, 3)); return dict(exposicion=-.30, razon=2460 / 1080, vista="Khronos PBR Neutral", look="None")
+    camara((0, -44, 6.2), (0, 0, 3.75), 66, 24, (.45, -.8, 3), desplaza=(0, -.008)); return dict(exposicion=-.30, razon=16 / 9, vista="Khronos PBR Neutral", look="None")
 
 @escena
-def portada():   # la misma idea con el producto: tornillo estructural, perno de anclaje con su placa y tornillo 8.8
-    K = dict(c0=(.46, .47, .49), c1=(.58, .59, .61), rug=(.24, .32)); z = zincado(rayado=.35, polvo=.2, **K); ne = negro(polvo=.12, c0=(.022, .023, .026), c1=(.040, .041, .045), desgaste=(.30, .30, .31)); ac = metal("acero", (.30, .31, .33), (.42, .43, .45), (.30, .42), 1, .03, .4, .05, .06); ro = pintura("#b30608", .34, .05, polvo=.08, raspon=.05, nombre="punta"); an = bpy.data.objects
+def portada():   # la misma idea con el producto: tornillo estructural, perno de anclaje con su tuerca y tornillo 8.8
+    K = dict(c0=(.46, .47, .49), c1=(.58, .59, .61), rug=(.24, .32)); z = zincado(rayado=.35, polvo=.2, **K); ne = negro(polvo=.12, c0=(.022, .023, .026), c1=(.040, .041, .045), desgaste=(.30, .30, .31)); ro = pintura("#b30608", .34, .05, polvo=.08, raspon=.05, nombre="punta"); an = bpy.data.objects
     p = perno(1.55, 4.25, .20, ne, 2.5, 2.55, 1.0, A325, alto=.03, N=170); p.rotation_euler = (rad(180), 0, rad(12)); p.location = (.05, .9, 1.0); t = tuerca(2.55, 1.35, .775, .20, ne); t.location = (.05, .9, 4.05); t.rotation_euler = (0, 0, rad(-9))
-    x, y = 2.15, -1.0; pl = extruye(rrect(-1.6, -1.6, 1.6, 1.6, .05), 0, .42, ac, .03, 3, [circulo(sx * 1.15, sy * 1.15, .22, 48) for sx in (-1, 1) for sy in (-1, 1)]); pl.location = (x, y, 0); pl.rotation_euler = (0, 0, rad(18)); a_ = arandela(1.15, 2.3, .20, z, .42, 96); a_.location = (x, y, 0); n = tuerca(1.95, 1.05, .55, .20, z); n.location = (x, y, 1.145); n.rotation_euler = (0, 0, rad(17))
-    v = grupo(rosca(.55, .20, .3, 4.85, z, True, False, 160) + rosca(.552, .20, 4.85, 5.75, ro, False, True, 160)); v.location = (x, y, 0)
+    x, y = 2.15, -1.0; n = tuerca(1.95, 1.05, .55, .20, z); n.location = (x, y, .525); n.rotation_euler = (0, 0, rad(17))   # la tuerca descansa en el piso, como las cabezas de los otros dos
+    v = grupo(rosca(.55, .20, .06, 4.85, z, True, False, 160) + rosca(.552, .20, 4.85, 5.75, ro, False, True, 160)); v.location = (x, y, 0)
     q = perno(1.0, 2.75, .15, z, 1.9, 1.6, .66, N=140); q.rotation_euler = (rad(180), 0, rad(34)); q.location = (4.25, .7, .66)
     g, c, D = _ciudad((-1.1, 4.9), False); _dos_soles(g, c, D, [o for o in an if o.type in ("MESH", "CURVE") and o not in (g, c)])
     ambiente("sky.exr", .30, 120, sat=.08, fondo="#dedede"); softbox((-9, -9, 5), (1, 0, 2.5), 3, 9, 4, (1, .95, .88), solo_brillo=True); softbox((8, -10, 5), (1, 0, 2.5), 2, 9, 3, (.9, .94, 1), solo_brillo=True)
-    camara((0, -44, 6.2), (0, 0, 3.75), 68, 24, (.2, -.8, 2.6)); return dict(exposicion=-.30, razon=2460 / 1080, vista="Khronos PBR Neutral", look="None")
+    lente, razon, d = {"": (66, 16 / 9, (0, -.008)), "youtube": (30.5, 16 / 9, (-.060, -.006)), "linkedin": (26.5, 6, (-.212, -.001))}[os.environ.get("RED", "")]   # la primera sirve para Facebook, WhatsApp y Google
+    camara((0, -44, 6.2), (0, 0, 3.75), lente, 24, (.2, -.8, 2.6), desplaza=d); return dict(exposicion=-.30, razon=razon, vista="Khronos PBR Neutral", look="None")
 
 @escena
 def retrato():   # foto de perfil del bichito, pensada para verse dentro de un círculo
