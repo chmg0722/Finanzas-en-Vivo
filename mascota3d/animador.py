@@ -4,12 +4,23 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageChops
 HERE=pathlib.Path(__file__).resolve().parent; D=HERE/"piezas"; W,H,FPS=1080,1920,24
 rgba=lambda p:Image.open(p).convert("RGBA")
+def neutro(a,k=1.0):
+    """Quita el tinte azul del acero y lo deja en gris; no toca rojos, madera ni verdes. a: arreglo RGB(A) de 0 a 255, o imagen"""
+    if isinstance(a,Image.Image): return Image.fromarray(neutro(np.array(a).astype("float32")).clip(0,255).astype("uint8"),a.mode)
+    r,b=a[...,0],a[...,2]; m=(np.clip((b-r-1)/6,0,1)*np.clip((b-a[...,1]+4)/6,0,1)*k)[...,None]; g=(a[...,:3]@np.array((.30,.59,.11),"float32"))[...,None]; a[...,:3]=a[...,:3]*(1-m)+g*m; return a
+def foto_marca(im,chispas=None):
+    """Foto en la paleta: casi en blanco y negro, con el rojo oficial y las chispas en su color. chispas: (x0,y0,x1,y1) donde lo amarillo no es chispa; sin eso, la foto no tiene chispas"""
+    a=np.array(im.convert("RGB")).astype("float32"); r,g,b=a[...,0],a[...,1],a[...,2]; mx=a.max(-1); mn=a.min(-1); s=(mx-mn)/np.maximum(mx,1); L=a@np.array((.30,.59,.11),"float32")
+    rojo=np.clip((s-.42)/.18,0,1)*np.clip(1-(np.abs(g-b)/np.maximum(mx-mn,1)-.16)/.12,0,1)*np.clip((r-np.maximum(g,b))/30,0,1); ch=np.clip((mx-185)/45,0,1)*np.clip((r-b-40)/45,0,1)*np.clip((g/np.maximum(r,1)-.42)/.12,0,1)
+    if chispas: x0,y0,x1,y1=chispas; ch[y0:y1,x0:x1]=0
+    else: ch=ch*0
+    k=np.maximum(rojo,ch); k=(.20+.80*k)[...,None]; o=L[...,None]*(1-k)+a*k; v=np.clip(L*1.02,0,255)[...,None]*np.array((1.0,.10,.09),"float32")*1.9; q=(rojo*.55)[...,None]; return Image.fromarray(np.clip(o*(1-q)+np.minimum(v,235)*q,0,255).astype("uint8"))
 def borde(im):   # difumina la sombra del piso antes de llegar al borde de la pieza
     a=np.array(im).astype(float); h,w=a.shape[:2]; x=np.minimum(np.arange(w),w-1-np.arange(w))/230; y=(h-1-np.arange(h))/110
     e=np.clip(np.minimum(x[None,:],y[:,None]),0,1); e=e*e*(3-2*e); al=a[...,3]; k=np.clip((al-150)/70,0,1); a[...,3]=al*(k+(1-k)*e); return Image.fromarray(a.astype("uint8"),"RGBA")
-P={p.stem:borde(rgba(p)) for p in (HERE/"transparente").glob("*.png")}
-F=(400,375); M={m:rgba(D/f"m_{m}.png") for m in("cerrada","chica","media","abierta","o")}; BL=rgba(D/"parpadeo.png"); HAND=[rgba(D/f"mano_{i}.png") for i in range(4)]
-_t=lambda n:rgba(D/f"t_{n}.png") if (D/f"t_{n}.png").exists() else None
+P={p.stem:borde(neutro(rgba(p))) for p in (HERE/"transparente").glob("*.png")}
+F=(400,375); M={m:neutro(rgba(D/f"m_{m}.png")) for m in("cerrada","chica","media","abierta","o")}; BL=neutro(rgba(D/"parpadeo.png")); HAND=[neutro(rgba(D/f"mano_{i}.png")) for i in range(4)]
+_t=lambda n:neutro(rgba(D/f"t_{n}.png")) if (D/f"t_{n}.png").exists() else None
 MT={m:_t(m) for m in M}; BLT=_t("parpadeo"); TRISTES=("triste","susto")   # boca y ojos de las poses tristes
 def soft(w,h,f=9):
     m=Image.new("L",(w,h),0); ImageDraw.Draw(m).rectangle((f,f,w-f,h-f),fill=255); return m.filter(ImageFilter.GaussianBlur(f/2.2))
@@ -54,7 +65,9 @@ def ar(size,wd=88,wg=800):   # Archivo variable: (peso, ancho)
         f=ImageFont.truetype(str(HERE/"fuentes/Archivo.ttf"),size); ax=[x["name"] for x in f.get_variation_axes()]
         f.set_variation_by_axes([wg if b"eight" in n else wd for n in ax]); _f[k]=f
     return _f[k]
-WHITE,ACC,MUTE=(255,255,255),(255,46,40),(196,200,204)
+sys.path.insert(0,str(HERE)); import paleta as _PA
+WHITE,ACC,MUTE=(255,255,255),_PA.rgb(_PA.ROJO),_PA.rgb(_PA.GRIS)   # todo sale de la paleta oficial
+TINTA,ACERO,CLARO,GRANATE,VERDE=(_PA.rgb(c) for c in(_PA.NEGRO,_PA.ACERO,_PA.CLARO,_PA.ROJO_OSCURO,_PA.VERDE))
 expo=lambda x:1 if x>=1 else 0 if x<=0 else 1-2**(-10*x)
 inq=lambda x:min(1,max(0,x))**3
 X0,ANCHO=72,936
@@ -64,20 +77,40 @@ def tam(lines,mx,wd=88,wg=800):   # tamaño más grande que cabe
     return n
 def shadow_text(L,xy,tx,f,col):
     d=ImageDraw.Draw(L); d.text(xy,tx,font=f,fill=col,anchor="ls")
+def bloque(L,x0,x1,base,f,tx,e=1,col=None):
+    """Bloque del rojo oficial detrás de lo importante: la letra roja sobre fondo oscuro no se lee, la blanca sobre rojo sí. e: cuánto se abrió, de 0 a 1"""
+    if e<=.01: return
+    n=f.size; b=f.getbbox(tx,anchor="ls"); g=n*.115; k=2; y0,y1=min(b[1],-n*.69)-g,max(b[3],0)+g; w,h=int(((x1-x0)*e+2*g)*k),int((y1-y0)*k); im=Image.new("RGBA",(max(4,w),h)); ImageDraw.Draw(im).rounded_rectangle((0,0,im.width-1,h-1),int(n*.12*k),fill=tuple(col or ACC)+(255,))
+    im=im.resize((max(2,im.width//k),h//k),Image.LANCZOS); _encima(L,im,int(x0-g),int(base+y0))
+def _encima(L,im,x,y):   # pega recortando lo que se sale por arriba
+    x0,y0,x1,y1=max(0,x),max(0,y),min(L.width,x+im.width),min(L.height,y+im.height)
+    if x1>x0 and y1>y0: L.alpha_composite(im.crop((x0-x,y0-y,x1-x,y1-y)),(x0,y0))
 def titular(fr,v,T,a,b,lines,y,mx=150,hot=(),x0=X0):
     """T(i): segundo en que se dice la palabra i. lines: [(texto, índice de su primera palabra)]"""
     if not a-.05<=v<b+.2: return
-    n=tam([l for l,_ in lines],mx); f=ar(n); lh=int(n*1.02); out=inq((v-b)/.2)
+    def pos(l,i,f):   # dónde empieza cada palabra y cuánto mide el renglón, con aire a los lados del bloque
+        x,xs,ws=0,[],l.split()
+        for q,w in enumerate(ws):
+            if q and ((i+q in hot)!=(i+q-1 in hot)): x+=f.size*.075
+            xs.append(x); x+=f.getlength(w+" ")
+        return xs,x-f.getlength(" ")
+    n=mx
+    while max(pos(l,i,ar(n))[1] for l,i in lines)>ANCHO: n-=2
+    f=ar(n); lh=int(n*1.02); out=inq((v-b)/.2)
     for j,(l,i) in enumerate(lines):
-        box=Image.new("RGBA",(W,int(n*1.3))); x=x0; base=int(n*.98)
-        for q,w in enumerate(l.split()):
-            e=expo((v-T(i+q)+.07)/.42)
-            if e>0: shadow_text(box,(x,base+(1-e)*n*1.2-out*n*1.35),w,f,ACC if i+q in hot else WHITE)
-            x+=f.getlength(w+" ")
+        box=Image.new("RGBA",(W,int(n*1.3))); base=int(n*.98); ws=l.split(); ex=[expo((v-T(i+q)+.07)/.42) for q in range(len(ws))]; xs=[x0+q for q in pos(l,i,f)[0]]; k=-out*n*1.35
+        q=0
+        while q<len(ws):   # un solo bloque para las palabras resaltadas seguidas; se abre a medida que se dicen
+            if i+q not in hot: q+=1; continue
+            p=q; fin=xs[p]
+            while q<len(ws) and i+q in hot: fin+=(xs[q]+f.getlength(ws[q])-fin)*ex[q]; q+=1
+            bloque(box,xs[p],fin,base+k,f," ".join(ws[p:q]),1 if ex[p]>.01 else 0)
+        for q,w in enumerate(ws):
+            if ex[q]>0: shadow_text(box,(xs[q],base+(1-ex[q])*n*1.2+k),w,f,WHITE)
         fr.paste(box,(0,int(y+j*lh)),box)
 suave=lambda x:1-(1-min(1,max(0,x)))**4
-sys.path.insert(0,str(HERE)); from logo import logo
-LG=logo(ANCHO/1790,WHITE,(232,16,20),str(HERE/"fuentes/Montserrat-SemiBold.ttf")); _k=ANCHO/1790; CX=int(1415*_k); LX=X0-int(33*_k)
+from logo import logo
+LG=logo(ANCHO/1790); _k=ANCHO/1790; CX=int(1415*_k); LX=X0-int(33*_k)
 def pon_logo(fr,y,a,b,al=1):
     """a: avance de TORNILLOS (barrido suave), b: entrada del MG"""
     L=np.array(LG).astype(float); w=L.shape[1]; x=np.arange(w); f=150
@@ -95,7 +128,7 @@ def pega(fr,im,cx,cy,s=1,a=1,rot=0):
     fr.paste(q,(int(cx-q.width/2),int(cy-q.height/2)),q)
 def pastilla(w,h,col,r=None,k=2):
     im=Image.new("RGBA",(w*k,h*k)); ImageDraw.Draw(im).rounded_rectangle((0,0,w*k-1,h*k-1),(r or h//2)*k,fill=col); return im.resize((w,h),Image.LANCZOS)
-BG=Image.open(D/"fondo.png").convert("RGB")
+BG=neutro(Image.open(D/"fondo.png").convert("RGB"))
 _y=np.arange(H)[:,None,None]; _k=.74-.44*np.clip((_y-650)/750,0,1); BG=Image.fromarray((np.array(BG)*(1-_k)+np.array((17,18,20))*_k).astype("uint8"))
 _FR=None
 def _fb(i): return _FR(i/FPS).convert("RGB").tobytes()

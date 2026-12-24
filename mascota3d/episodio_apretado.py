@@ -1,12 +1,12 @@
 """Episodio 3: "Me apretaron de más". Uso: python3 episodio_apretado.py salida.mp4 | salida.png t1,t2,..."""
 from trivia import *
-N=HERE/"piezas-apretado"; ROJO=(255,72,64); VERDET=(60,222,120); AMAR=(255,190,60)
+N=HERE/"piezas-apretado"
 Wd=json.load(open(N/"words.json")); CH=json.load(open(N/"chars.json"))
 C.update(W=Wd,CH=CH,N=N,sig=58,etiqueta="Drama de taller",fin="Síganos, que viene más"); VEND=C["VEND"]=CH[-1][2]+.1; DUR=round(VEND+3.06,2); BEAT=.5454
-def pre(p): a=np.array(rgba(p)).astype("float32"); a[...,:3]*=a[...,3:]/255; return a
+def pre(p): a=neutro(np.array(rgba(p)).astype("float32")); a[...,:3]*=a[...,3:]/255; return a
 S={k:[pre(p) for p in sorted((N/"tomas").glob(k+"*.png"))] for k in "TKL"}
 clip=lambda x:min(1,max(0,x))
-BGA=BG; BGD=Image.fromarray((np.array(BG).astype(float)*np.array((.55,.62,.86))).astype("uint8"))   # luz fría para el drama
+BGA=BG; BGD=Image.fromarray((np.array(BG).astype(float)*np.array((.52,.52,.53))).astype("uint8"))   # luz baja para el drama
 def pieza(fr,k,x,y=415,dx=0,al=1):
     L=S[k]; x=min(max(0,2*x+.5)//1,len(L)-1.001) if k=="T" else min(max(0,x),len(L)-1.001); i=int(x); z=x-i; m=(L[i]*(1-z)+L[i+1]*z)*al; pon_pre(fr,m,972,54+dx,y)
 def rot(fr,tx,x,y,col,e,sz=62,an="ls"): txt(fr,tx,x,y,ar(sz,88,800),col,e,an)
@@ -17,9 +17,9 @@ def vueltas(fr,v):   # la llave da tres vueltas
     pieza(fr,"T",f,425,(1-e)*1100-o*1100+tiem)
     def par(tx,i,tx2,j,col,fin):
         if v<T(i)-.1 or v>=fin: return
-        q=1-inq((v-fin+.2)/.2); rot(fr,tx,X0,345,WHITE,expo((v-T(i)+.08)/.45)*q,66); rot(fr,tx2,X0+ANCHO,345,col,expo((v-T(j)+.08)/.45)*q,66,"rs")
+        q=1-inq((v-fin+.2)/.2); rot(fr,tx,X0,345,WHITE,expo((v-T(i)+.08)/.45)*q,66); rotulo(fr,tx2,X0+ANCHO,345,ar(62,88,800),col,expo((v-T(j)+.08)/.45)*q,"rs")
     titular(fr,v,T,T(12),T(15)-.25,[("Y entonces dijo...",12)],330,110)
-    par("Primera vuelta",4,"Todo bien",6,VERDET,T(8)-.05); par("Segunda vuelta",8,"Aguanto...",10,AMAR,T(12)-.05)
+    par("Primera vuelta",4,"Todo bien",6,VERDE,T(8)-.05); par("Segunda vuelta",8,"Aguanto...",10,ACERO,T(12)-.05)
     if T(15)-.1<=v<b: titular(fr,v,T,T(15),b-.2,[("¡Una más, por si acaso!",15)],330,130,(15,16))
 def linea(fr,x0,x1,y,e,col):   # raya punteada del largo original
     d=ImageDraw.Draw(fr); x=x0
@@ -31,7 +31,7 @@ def compara(fr,v):   # nuevo contra estirado
     a,b=T(21)-.12,T(38)
     if not a<=v<b: return
     e=expo((v-a)/.5); o=inq((v-b+.25)/.25); dx=(1-e)*1100-o*1100; pieza(fr,"K",15*ease((v-T(22)-.05)/.75),425,dx); q=1-o
-    rot(fr,"Nuevo",XN,345,WHITE,expo((v-T(23)+.08)/.45)*q,62,"ms"); rot(fr,"Estirado",XE,345,ROJO,expo((v-T(22)+.08)/.45)*q,62,"ms")
+    rot(fr,"Nuevo",XN,345,WHITE,expo((v-T(23)+.08)/.45)*q,62,"ms"); rotulo(fr,"Estirado",XE,345,ar(58,88,800),ACC,expo((v-T(22)+.08)/.45)*q,"ms")
     if v>T(23) and q>.5: linea(fr,XN-110,XE+150,YL,expo((v-T(23))/.7),(235,238,240))
     if v>T(35)-.1: pega(fr,equis(clip((v-T(35)+.1)/.32)),XE,690,1,q)
     if v>T(36): pega(fr,VIS,XN+130,560,back((v-T(36))/.3),q)
@@ -46,13 +46,13 @@ def torque(fr,v):
     u=v-tc
     if 0<u<b-tc-.2:
         d=ImageDraw.Draw(fr); r0=70+130*(1-math.exp(-u*9))
-        if u<.45: [d.line((265+r0*math.cos(q),610+r0*math.sin(q),265+(r0+55)*math.cos(q),610+(r0+55)*math.sin(q)),fill=AMAR,width=int(10*(1-u/.45))+1) for q in[i*math.pi/6 for i in range(12)]]
+        if u<.45: [d.line((265+r0*math.cos(q),610+r0*math.sin(q),265+(r0+55)*math.cos(q),610+(r0+55)*math.sin(q)),fill=WHITE,width=int(10*(1-u/.45))+1) for q in[i*math.pi/6 for i in range(12)]]
         pega(fr,CLI,650,745,back(u/.25))
 def _cl():
-    f=ar(84,88,900); w=int(f.getlength("¡Clic!"))+80; im=pastilla(w,128,AMAR+(255,)); ImageDraw.Draw(im).text((w/2,66),"¡Clic!",font=f,fill=(30,26,18),anchor="mm"); return im
+    f=ar(84,88,900); w=int(f.getlength("¡Clic!"))+80; im=pastilla(w,128,WHITE+(255,)); ImageDraw.Draw(im).text((w/2,66),"¡Clic!",font=f,fill=TINTA,anchor="mm"); return im
 CLI=_cl()
 def avion():
-    k=2; im=Image.new("RGBA",(200*k,180*k)); d=ImageDraw.Draw(im); p=lambda L:[(x*k,y*k) for x,y in L]; d.polygon(p([(10,86),(192,8),(120,172),(88,112)]),fill=WHITE); d.polygon(p([(192,8),(88,112),(84,160)]),fill=(186,192,198)); return im.resize((130,117),Image.LANCZOS)
+    k=2; im=Image.new("RGBA",(200*k,180*k)); d=ImageDraw.Draw(im); p=lambda L:[(x*k,y*k) for x,y in L]; d.polygon(p([(10,86),(192,8),(120,172),(88,112)]),fill=WHITE); d.polygon(p([(192,8),(88,112),(84,160)]),fill=MUTE); return im.resize((130,117),Image.LANCZOS)
 AV=avion()
 def comparte(fr,v):
     if not T(47)-.05<=v<T(58)+.2: return

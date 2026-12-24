@@ -2,7 +2,7 @@
 from cabezas import *
 from telefono import numero,cierre_tel
 N=EST; Wd=json.load(open(N/"words.json")); CH=json.load(open(N/"chars.json")); VEND=CH[-1][2]+.1; DUR=round(VEND+3.75,2); MUS=30.92; BEAT=.4225*.9425*DUR/MUS; C.update(W=Wd,CH=CH,sig=56,es=4)
-BGO=Image.fromarray((np.array(BG).astype(float)*np.array((.40,.43,.50))).astype("uint8"))
+BGO=Image.fromarray((np.array(BG).astype(float)*np.array((.42,.42,.43))).astype("uint8"))
 def edificio(fr,v):
     b=T(6)-.12; o=inq((v-b+.05)/.35)
     if v<b+.3: toma(fr,"E",9+(v+OFF)*FPS*.62,590+(-6*max(0,v)),-o*1150,1080)
@@ -13,7 +13,7 @@ def cabezas_(fr,v):
     for m,i,x in(("A325",6,300),("A490",10,780)):
         e=expo((v-T(i)+.12)/.55); 
         if e>0: cabeza(fr,m,v-T(i)+.12,x-20,780-(1-e)*900-o*0+o*1200,.60,desde=8)
-        e2=expo((v-T(i)+.05)/.5)*(1-o); txt(fr,m,x,318,ar(178,68,900),WHITE if i==6 else ACC,e2,"ms")
+        e2=expo((v-T(i)+.05)/.5)*(1-o); rotulo(fr,m,x,318,ar(150,70,900),ACC,e2,"ms")
     txt(fr,"ASTM F3125",540,528,ar(50,88,600),MUTE,expo((v-T(12))/.5)*(1-o),"ms")
 def juego(fr,v):
     a,b=T(13),T(23)-.08
@@ -25,14 +25,14 @@ MK=Image.new("L",(FW*2,FH*2),0); ImageDraw.Draw(MK).rounded_rectangle((0,0,FW*2-
 def tarjeta(im):
     k=max(FW/im.width,FH/im.height); im=im.convert("RGB").resize((int(im.width*k)+1,int(im.height*k)+1),Image.LANCZOS); x,y=(im.width-FW)//2,(im.height-FH)//2; c=Image.new("RGBA",(FW+160,FH+160)); c.putalpha(SH); e=Image.new("RGBA",c.size); e.paste(im.crop((x,y,x+FW,y+FH)),(80,80),MK); return Image.alpha_composite(c,e)
 def plano():
-    c=Image.new("RGB",(FW,FH),(20,58,104)); d=ImageDraw.Draw(c); LN=(236,243,250); AM=(255,196,84)
-    for i in range(0,FW,25): d.line((i,0,i,FH),fill=(29,70,120) if i%125 else (40,84,138))
-    for i in range(0,FH,25): d.line((0,i,FW,i),fill=(29,70,120) if i%125 else (40,84,138))
+    c=Image.new("RGB",(FW,FH),(250,250,250)); d=ImageDraw.Draw(c); LN=TINTA; AM=ACC   # plano en papel: líneas negras y medidas en rojo
+    for i in range(0,FW,25): d.line((i,0,i,FH),fill=CLARO if i%125 else MUTE)
+    for i in range(0,FH,25): d.line((0,i,FW,i),fill=CLARO if i%125 else MUTE)
     d.polygon([(120,215),(200,215),(200,345),(120,345)],outline=LN,width=5); d.line((120,258,200,258),fill=LN,width=3); d.line((120,302,200,302),fill=LN,width=3); d.rectangle((200,245,660,315),outline=LN,width=5)
-    for x in range(470,656,12): d.line((x,247,x+6,313),fill=(150,190,232),width=2)
-    for a,b,y,tx in((200,660,150,"L según plano"),(464,660,400,"Rosca")): d.line((a,y,b,y),fill=AM,width=3); [d.line((q,y-14,q,y+14),fill=AM,width=3) for q in(a,b)]; d.text(((a+b)/2,y-28 if y<200 else y+34),tx,font=ar(38,100,600),fill=(255,214,130),anchor="mm")
+    for x in range(470,656,12): d.line((x,247,x+6,313),fill=ACERO,width=2)
+    for a,b,y,tx in((200,660,150,"L según plano"),(464,660,400,"Rosca")): d.line((a,y,b,y),fill=AM,width=3); [d.line((q,y-14,q,y+14),fill=AM,width=3) for q in(a,b)]; d.text(((a+b)/2,y-28 if y<200 else y+34),tx,font=ar(38,100,700),fill=ACC,anchor="mm")
     d.text((400,505),"Pieza especial",font=ar(44,100,700),fill=LN,anchor="mm"); return c
-corte=Image.open(D/"corte.jpg"); FO=[tarjeta(corte.crop((420,170,1198,668))),tarjeta(Image.open(HERE/"piezas-pernos/roscado.jpg").crop((620,255,1152,654))),tarjeta(plano())]
+corte=Image.open(D/"corte.jpg"); FO=[tarjeta(foto_marca(corte.crop((420,170,1198,668)),(0,0,362,235))),tarjeta(foto_marca(Image.open(HERE/"piezas-pernos/roscado.jpg").crop((620,255,1152,654)))),tarjeta(plano())]
 def especial(fr,v):   # detrás de la mascota
     b=T(33)-.05
     if not T(23)-.1<=v<b+.3: return

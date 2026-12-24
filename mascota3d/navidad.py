@@ -1,10 +1,9 @@
 """Saludo de Navidad. Uso: python3 navidad.py salida.mp4 | salida.png t1,t2,... | --imagen salida.png"""
 import random
 import animador as A
-A.ACC=(255,198,88)   # dorado en lugar de rojo
 from animador import *
 N=HERE/"piezas-navidad"; Wd=json.load(open(N/"words.json")); CH=json.load(open(N/"chars.json")); OFF=.35; VEND=CH[-1][2]+.1; DUR=round(OFF+VEND+3.4,2); T=lambda i:Wd[i][1]; BEAT=60/(60*71.4/DUR)*2;   # la mascota se mece con el villancico
-ORO=A.ACC; random.seed(12)
+random.seed(12)
 def luz(im,k): a=np.array(im).astype(float); a[...,:3]=np.clip(a[...,:3]*k,0,255); return Image.fromarray(a.astype("uint8"),"RGBA")
 # ---- gorro sobre el casco: lienzo 400 px más alto que las poses ----
 _sp=A.sprite; EX=400; GO=luz(rgba(N/"gorro.png"),1.32); _ga=GO.getchannel("A"); _gp=Image.composite(GO.convert("RGB"),Image.new("RGB",GO.size),_ga); _c={}
@@ -13,20 +12,22 @@ def sprite(*k):
         s=_sp(*k); q=Image.new("RGBA",GO.size); q.paste(s,(0,EX)); a=q.getchannel("A"); rgb=ImageChops.add(Image.composite(Image.new("RGB",q.size),q.convert("RGB"),_ga),_gp); rgb.putalpha(ImageChops.lighter(a,_ga)); _c[k]=rgb
     return _c[k]
 A.sprite=sprite; A.AY=1284+EX
-# ---- fondo cálido con luces desenfocadas ----
-_v=np.array(BG).astype(float)*np.array((1.22,.98,.80))+np.array((10,3,0)); BGN=np.clip(_v,0,255).astype("float32"); CAPA=[]
+# ---- el taller de siempre, con luces blancas y rojas desenfocadas ----
+_v=np.array(BG).astype(float)*np.array((1.05,1.0,.97)); BGN=np.clip(_v,0,255).astype("float32"); CAPA=[]
 for q in range(3):
     L=Image.new("RGB",(W,H)); 
     for _ in range(9):
-        x,y,r=random.uniform(-20,1100),random.uniform(0,1050),random.uniform(26,70); c=random.choice([(255,170,70),(255,170,70),(235,50,40),(60,170,90)]); k=random.uniform(.16,.34); C1=Image.new("L",(W,H)); d=ImageDraw.Draw(C1); d.ellipse((x-r,y-r,x+r,y+r),fill=int(255*k)); d.ellipse((x-r*.9,y-r*.9,x+r*.9,y+r*.9),fill=int(200*k)); L=ImageChops.add(L,Image.merge("RGB",[C1.point(lambda p,z=z:int(p*z/255)) for z in c]))
+        x,y,r=random.uniform(-20,1100),random.uniform(0,1050),random.uniform(26,70); c=random.choice([(255,232,208),(255,232,208),(222,16,14),(222,16,14)]); k=random.uniform(.16,.34)*(1.5 if c[1]<50 else .85); C1=Image.new("L",(W,H)); d=ImageDraw.Draw(C1); d.ellipse((x-r,y-r,x+r,y+r),fill=int(255*k)); d.ellipse((x-r*.9,y-r*.9,x+r*.9,y+r*.9),fill=int(200*k)); L=ImageChops.add(L,Image.merge("RGB",[C1.point(lambda p,z=z:int(p*z/255)) for z in c]))
     CAPA.append(np.array(L.filter(ImageFilter.GaussianBlur(5))).astype("float32"))
 def fondo(t): return Image.fromarray(np.clip(BGN+sum(c*(.72+.28*math.sin(t*1.7+i*2.1)) for i,c in enumerate(CAPA)),0,255).astype("uint8"))
 # ---- arbolito ----
 def orilla(im):   # la sombra se desvanece antes del corte lateral de la toma
     a=np.array(im).astype(float); x=np.arange(a.shape[1]); g=np.clip(np.minimum((x-135)/95,(988-x)/110),0,1); a[...,3]*=(g*g*(3-2*g))[None,:]; return Image.fromarray(a.astype("uint8"),"RGBA")
-AR=[orilla(borde(rgba(p))) for p in sorted((N/"arbol").glob("A*.png"))]; LUZ=json.load(open(N/"luces.json"))
+def plata(im):   # la estrella y las tuercas doradas pasan a acero, como el producto
+    a=np.array(im).astype("float32"); r,g,b=a[...,0],a[...,1],a[...,2]; m=(np.clip((r-b-45)/40,0,1)*np.clip((g/np.maximum(r,1)-.50)/.08,0,1)*np.clip((1.0-g/np.maximum(r,1))/.05,0,1))[...,None]; q=np.maximum(np.maximum(r,g),b)[...,None]*.97; a[...,:3]=a[...,:3]*(1-m)+np.clip(q,0,250)*m; return Image.fromarray(a.astype("uint8"),"RGBA")
+AR=[plata(neutro(orilla(borde(rgba(p))))) for p in sorted((N/"arbol").glob("A*.png"))]; LUZ=json.load(open(N/"luces.json"))
 def _halo(r,c): y,x=np.mgrid[-r:r,-r:r]; g=np.clip(1-np.hypot(x,y)/r,0,1)**2.4; return (g[...,None]*np.array(c)).astype("float32")
-HA=_halo(74,(255,176,84)); HE=_halo(170,(255,190,90))
+HA=_halo(74,(255,214,170)); HE=_halo(170,(255,238,218))
 def suma(fr,h,x,y,k):
     r=h.shape[0]//2; b=(int(x-r),int(y-r)); q=(max(0,b[0]),max(0,b[1]),min(W,b[0]+2*r),min(H,b[1]+2*r))
     if q[2]<=q[0] or q[3]<=q[1]: return
@@ -38,10 +39,10 @@ def arbol(fr,t,cx=785,py=1650,s=.86):
         if on>0: suma(fr,HA,x0+x*s,y0+y*s,on*(.42+.34*math.sin(t*3.1+i*1.9)))
     on=ease((t*FPS-30)/8)
     if on>0: suma(fr,HE,x0+540*s,y0+305*s,on*(.42+.12*math.sin(t*2.2)))
-# ---- chispas doradas y tuerquitas que caen despacio ----
-def _tq(r):
-    im=Image.new("RGBA",(r*8,r*8)); d=ImageDraw.Draw(im); d.polygon([(r*4+r*3.7*math.cos(math.pi/3*i),r*4+r*3.7*math.sin(math.pi/3*i)) for i in range(6)],fill=ORO+(255,)); d.ellipse((r*2.2,r*2.2,r*5.8,r*5.8),fill=(0,0,0,0)); return im.resize((r*2,r*2),Image.LANCZOS)
-TQ=[_tq(r) for r in(8,11,15)]; CAE=[(random.randrange(3),random.uniform(0,W),random.uniform(0,2100),random.uniform(55,120),random.uniform(0,360),random.uniform(-70,70),random.uniform(.25,.7)) for _ in range(34)]
+# ---- tuerquitas que caen despacio, como nieve ----
+def _tq(r,c):
+    im=Image.new("RGBA",(r*8,r*8)); d=ImageDraw.Draw(im); d.polygon([(r*4+r*3.7*math.cos(math.pi/3*i),r*4+r*3.7*math.sin(math.pi/3*i)) for i in range(6)],fill=c+(255,)); d.ellipse((r*2.2,r*2.2,r*5.8,r*5.8),fill=(0,0,0,0)); return im.resize((r*2,r*2),Image.LANCZOS)
+TQ=[_tq(8,WHITE),_tq(11,MUTE),_tq(15,WHITE)]; CAE=[(random.randrange(3),random.uniform(0,W),random.uniform(0,2100),random.uniform(55,120),random.uniform(0,360),random.uniform(-70,70),random.uniform(.25,.7)) for _ in range(34)]
 def caen(fr,t):
     for k,x,y,v,a,g,o in CAE: pega(fr,TQ[k],x+22*math.sin(t*.9+a),(y+v*t)%2100-90,1,o*(.75+.25*math.sin(t*4+a)),a+g*t)
 TAM=luz(rgba(N/"tamal.png"),1.38); TAM=TAM.crop(TAM.getbbox()); _q=np.array(TAM).astype(float); _g=_q[...,:3].mean(-1,keepdims=True); _q[...,:3]=np.clip((_g+(_q[...,:3]-_g)*.62)*np.array((1.10,1.0,.92)),0,255); TAM=Image.fromarray(_q.astype("uint8"),"RGBA")   # hoja soasada, menos verde plástico
@@ -71,8 +72,9 @@ def frame(t):
     v=t-OFF; fr=fondo(t); arbol(fr,t); fr=persona(fr,t,v); caen(fr,t); tamal(fr,v); fr=chiquito(fr,t,v); textos(fr,v); return fr
 def imagen(out):   # publicación 4:5
     t=3.0; fr=fondo(.6); arbol(fr,t,792,1572,.80); fr=mascota(fr,1.21,"celebra","abierta",False,.555,300,1576,9,0,BEAT); caen(fr,2)
-    y0=352; f=ar(tam(["¡Feliz Navidad!"],200,86,900),86,900); d=ImageDraw.Draw(fr); w=f.getlength("¡Feliz "); d.text((X0,y0+205),"¡Feliz ",font=f,fill=WHITE,anchor="ls"); d.text((X0+w,y0+205),"Navidad!",font=f,fill=ORO,anchor="ls")
-    g=ar(45,92,600); d.text((X0+3,y0+272),"Que no falten el tamal ni la alegría...",font=g,fill=WHITE,anchor="ls"); d.text((X0+3,y0+328),"¡y que nunca le falte un tornillo!",font=g,fill=WHITE,anchor="ls")
+    y0=352; _p=np.array(fr).astype("float32"); _p[y0+1130:y0+1350]*=np.linspace(1,.42,220)[:,None,None]; fr=Image.fromarray(_p.astype("uint8"))   # sombra suave para que el logo se lea
+    f=ar(tam(["¡Feliz Navidad!"],200,86,900)-6,86,900); d=ImageDraw.Draw(fr); w=f.getlength("¡Feliz "); d.text((X0,y0+205),"¡Feliz ",font=f,fill=WHITE,anchor="ls"); q=fr.convert("RGBA"); bloque(q,X0+w+f.size*.075,X0+w+f.size*.075+f.getlength("Navidad!"),y0+205,f,"Navidad!"); fr=q.convert("RGB"); d=ImageDraw.Draw(fr); d.text((X0+w+f.size*.075,y0+205),"Navidad!",font=f,fill=WHITE,anchor="ls")
+    g=ar(45,92,600); d.text((X0+3,y0+288),"Que no falten el tamal ni la alegría...",font=g,fill=WHITE,anchor="ls"); d.text((X0+3,y0+345),"¡y que nunca le falte un tornillo!",font=g,fill=WHITE,anchor="ls")
     k=.38; l=LG.resize((int(LG.width*k),int(LG.height*k)),Image.LANCZOS); fr.paste(l,(int(540-l.width/2),y0+1350-l.height-16),l); fr.crop((0,y0,W,y0+1350)).save(out)
 ev=[*[("clink",.30+.11*i) for i in range(8)],("logo",1.32),*[("whoosh",OFF+T(i)-.2) for i in(4,14,31,54)],("recibe",OFF+T(13)),("logo",OFF+T(24)),("recibe",OFF+T(38)),("recibe",OFF+T(46)),("golpe",OFF+T(53)),("recibe",OFF+T(59)),("logo",OFF+T(62)),("logo",OFF+VEND+.5)]
 if __name__=="__main__":

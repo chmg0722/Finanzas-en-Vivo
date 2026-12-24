@@ -3,7 +3,7 @@ from animador import *
 import random
 N=HERE/"piezas-trivia"; CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); T=lambda i:WD[i][1]
 OFF=.10; VEND=CH[-1][2]+.1; DUR=round(VEND+3.06,2); MUS=34.53; BEAT=.4225*.9425*DUR/MUS
-VERDE=(38,196,104); CAB=[rgba(p) for p in sorted(N.glob("cabeza/c*.png"))]
+CAB=[neutro(rgba(p)) for p in sorted(N.glob("cabeza/c*.png"))]
 def _luz(im): a=np.array(im).astype(float); a[...,:3]=np.clip((a[...,:3]/255)**1.12*1.55,0,1)*255; return Image.fromarray(a.astype("uint8"),"RGBA")
 CAB=[_luz(c) for c in CAB]; LEN=rgba(N/"lentes_solos.png")
 #  (desde, pose)
@@ -26,7 +26,7 @@ def personaje(fr,t,v):
 def encabezado(fr,v):
     e=suave((v+.05)/.6)*(1-inq((v-T(65)+.15)/.2))
     if e<=.01: return
-    f=ar(44,92,800); a="¿Le falta un tornillo?"; w=int(f.getlength(a))+56; L=Image.new("RGBA",(W,80)); p=pastilla(w,72,(214,14,16)); L.paste(p,(X0,4),p); d=ImageDraw.Draw(L); d.text((X0+28,40),a,font=f,fill=WHITE,anchor="lm"); d.text((X0+w+24,40),"Trivia 1",font=ar(44,92,600),fill=MUTE,anchor="lm")
+    f=ar(44,92,800); a="¿Le falta un tornillo?"; w=int(f.getlength(a))+56; L=Image.new("RGBA",(W,80)); p=pastilla(w,72,ACC); L.paste(p,(X0,4),p); d=ImageDraw.Draw(L); d.text((X0+28,40),a,font=f,fill=WHITE,anchor="lm"); d.text((X0+w+24,40),"Trivia 1",font=ar(44,92,600),fill=MUTE,anchor="lm")
     L.putalpha(L.getchannel("A").point(lambda q:int(q*e))); fr.paste(L,(0,int(236-(1-e)*50)),L)
 def cabeza(fr,v):
     o=ease((v-T(13)+.2)/.35)
@@ -34,7 +34,7 @@ def cabeza(fr,v):
     i=min(len(CAB)-1,int(max(0,v+OFF)*FPS*.9)); s=.98*(.94+.06*suave((v+OFF)/.7))*(1+.02*math.sin(v*2.2)); pega(fr,CAB[i],700+o*900,1000,s,1)
 OP=[("A","El tamaño",13),("B","La resistencia",16),("C","Lo que cuesta en dólares",19)]
 def opcion(l,tx,est,al):
-    w,h=ANCHO,132; im=pastilla(w,h,{0:(38,41,45,238),1:VERDE+(255,),2:(38,41,45,238)}[est],30); d=ImageDraw.Draw(im); b=pastilla(96,96,(255,255,255,255) if est!=2 else (90,94,99,255),24); im.alpha_composite(b,(18,18)); d.text((66,68),l,font=ar(70,80,900),fill=(21,128,66) if est==1 else (24,26,28),anchor="mm"); d.text((144,68),tx,font=ar(62,90,700),fill=WHITE if est!=2 else (130,134,139),anchor="lm")
+    w,h=ANCHO,132; im=pastilla(w,h,{0:TINTA+(236,),1:VERDE+(255,),2:TINTA+(236,)}[est],30); d=ImageDraw.Draw(im); b=pastilla(96,96,(255,255,255,255) if est!=2 else ACERO+(255,),24); im.alpha_composite(b,(18,18)); d.text((66,68),l,font=ar(70,80,900),fill=VERDE if est==1 else TINTA,anchor="mm"); d.text((144,68),tx,font=ar(62,90,700),fill=WHITE if est!=2 else (150,151,153),anchor="lm")
     if est==1: d.line([(w-108,68),(w-84,92),(w-42,42)],fill=WHITE,width=13,joint="curve")
     return im
 OPS={(i,e):opcion(l,t,e,1) for i,(l,t,_) in enumerate(OP) for e in(0,1,2)}
@@ -48,21 +48,21 @@ def opciones(fr,v):
 def cuenta(fr,v):
     for n,i,b in((3,26,T(27)),(2,27,T(28)),(1,28,T(29))):
         if T(i)-.03<=v<b-.03:
-            u=v-T(i)+.03; k=2; R=150; im=Image.new("RGBA",(R*2*k,R*2*k)); d=ImageDraw.Draw(im); d.ellipse((6,6,R*2*k-6,R*2*k-6),fill=(22,24,27,235)); d.arc((22,22,R*2*k-22,R*2*k-22),-90,-90+360*(1-u/(b-T(i))),fill=ACC,width=26); im=im.resize((R*2,R*2),Image.LANCZOS); ImageDraw.Draw(im).text((R,R+4),str(n),font=ar(200,70,900),fill=WHITE,anchor="mm"); pega(fr,im,840,1210,.7+.3*back(u/.22))
-random.seed(5); BO=[rgba(D/f"b{i}.png") for i in range(6)]; LL=[(random.choice(BO),random.uniform(30,1050),random.uniform(.28,.7),random.uniform(0,.5),random.uniform(0,360),random.uniform(-300,300)) for _ in range(26)]
+            u=v-T(i)+.03; k=2; R=150; im=Image.new("RGBA",(R*2*k,R*2*k)); d=ImageDraw.Draw(im); d.ellipse((6,6,R*2*k-6,R*2*k-6),fill=ACC); d.arc((30,30,R*2*k-30,R*2*k-30),-90,-90+360*(1-u/(b-T(i))),fill=WHITE,width=20); im=im.resize((R*2,R*2),Image.LANCZOS); ImageDraw.Draw(im).text((R,R+4),str(n),font=ar(200,70,900),fill=WHITE,anchor="mm"); pega(fr,im,840,1210,.7+.3*back(u/.22))
+random.seed(5); BO=[neutro(rgba(D/f"b{i}.png")) for i in range(6)]; LL=[(random.choice(BO),random.uniform(30,1050),random.uniform(.28,.7),random.uniform(0,.5),random.uniform(0,360),random.uniform(-300,300)) for _ in range(26)]
 def fiesta(fr,v):
     for im,x,s,d,a,g in LL:
         u=v-T(29)-d
         if not 0<u<1.5: continue
         y=-150+900*u+1300*u*u
         if y<2050: pega(fr,im,x,y,s,1,a+g*u)
-def ochos(fr,v):   # 8.8 grande con la cifra que se explica en rojo
+def ochos(fr,v):   # 8.8 grande: el bloque rojo se corre a la cifra que se explica
     if not T(32)-.1<=v<T(59): return
-    e=expo((v-T(32)+.08)/.5)*(1-inq((v-T(59)+.25)/.2)); f=ar(250,72,900); L=Image.new("RGBA",(W,260)); d=ImageDraw.Draw(L); x=X0; b=225+(1-e)*260; k=ease((v-T(46)+.05)/.25); mix=lambda a,c,q:tuple(int(a[i]+(c[i]-a[i])*q) for i in range(3)); G=(92,97,103)
-    for c,col in(("8",mix(ACC,G,k)),(".",G),("8",mix(G,ACC,k))): d.text((x,b),c,font=f,fill=col,anchor="ls"); x+=f.getlength(c)
-    fr.paste(L,(0,318),L); return x
+    e=expo((v-T(32)+.08)/.5)*(1-inq((v-T(59)+.25)/.2)); f=ar(250,72,900); L=Image.new("RGBA",(W,260)); d=ImageDraw.Draw(L); x=X0; b=225+(1-e)*260; k=ease((v-T(46)+.05)/.25); mix=lambda a,c,q:tuple(int(a[i]+(c[i]-a[i])*q) for i in range(3)); G=(140,141,143); w,p=f.getlength("8"),f.getlength("."); g=38; x2=x+w+p+g*2; xb=x+(x2-x)*k; bloque(L,xb,xb+w,b,f,"8",e)
+    for c,xc,col in(("8",x,mix(WHITE,G,k)),(".",x+w+g,G),("8",x2,mix(G,WHITE,k))): d.text((xc,b),c,font=f,fill=col,anchor="ls")
+    fr.paste(L,(0,318),L)
 def carro(k=4):
-    w,h=112,64; im=Image.new("RGBA",(w*k,h*k)); d=ImageDraw.Draw(im); s=lambda *q:[a*k for a in q]; C=(235,238,241,255)
+    w,h=112,64; im=Image.new("RGBA",(w*k,h*k)); d=ImageDraw.Draw(im); s=lambda *q:[a*k for a in q]; C=CLARO+(255,)
     d.polygon(s(24,30,38,8,74,8,90,30),fill=C); d.rounded_rectangle(s(4,27,108,50),9*k,fill=C); d.polygon(s(33,28,42,13,55,13,55,28),fill=(40,44,49,255)); d.polygon(s(59,28,59,13,71,13,82,28),fill=(40,44,49,255))
     for c in(28,84): d.ellipse(s(c-13,37,c+13,63),fill=(24,26,29,255)); d.ellipse(s(c-6,44,c+6,56),fill=C)
     return im.resize((w,h),Image.LANCZOS)
@@ -81,16 +81,16 @@ def segundo(fr,v):
     o=1-inq((v-T(59)+.25)/.2); g=ease((v-T(49)+.05)/1.05); e=expo((v-T(49)+.1)/.5)*o; txt(fr,f"{int(round(80*g))} %",X0+ANCHO,345,ar(190,66,900),WHITE,e,"rs"); txt(fr,"de la carga máxima",X0,585,ar(66,90,700),MUTE,expo((v-T(52)+.08)/.45)*o)
     a=expo((v-T(48)+.08)/.5)*o
     if a>.02:
-        im=Image.new("RGBA",(ANCHO*2,150)); d=ImageDraw.Draw(im); d.rounded_rectangle((0,20,ANCHO*2-1,130),55,fill=(48,52,57,int(255*a))); wd=ANCHO*2*.8*g
+        im=Image.new("RGBA",(ANCHO*2,150)); d=ImageDraw.Draw(im); d.rounded_rectangle((0,20,ANCHO*2-1,130),55,fill=MUTE+(int(255*a),)); wd=ANCHO*2*.8*g
         if wd>110: d.rounded_rectangle((0,20,wd,130),55,fill=ACC+(int(255*a),))
         im=im.resize((ANCHO,75),Image.LANCZOS); fr.paste(im,(X0,715),im); d=ImageDraw.Draw(fr); q=expo((v-T(55))/.4)*o
-        if q>.05: x=X0+ANCHO*.8; d.line((x,712,x,712+92*q),fill=WHITE,width=6)
+        if q>.05: x=X0+ANCHO*.8; d.line((x,725,x,780),fill=TINTA,width=6); d.line((x,782,x,782+26*q),fill=WHITE,width=6)
         txt(fr,"aquí empieza a estirarse",X0+ANCHO,790,ar(60,90,800),WHITE,q,"rs")
-def burbuja(l,c):
-    k=2; im=Image.new("RGBA",(300,240)); d=ImageDraw.Draw(im); d.rounded_rectangle((4,4,296,184),70,fill=c); d.polygon([(60,170),(130,170),(56,232)],fill=c); d.text((150,96),l,font=ar(130,85,900),fill=WHITE,anchor="mm"); return im.resize((150,120),Image.LANCZOS)
+def burbuja(l,c,lt=WHITE):
+    k=2; im=Image.new("RGBA",(300,240)); d=ImageDraw.Draw(im); d.rounded_rectangle((4,4,296,184),70,fill=c); d.polygon([(60,170),(130,170),(56,232)],fill=c); d.text((150,96),l,font=ar(130,85,900),fill=lt,anchor="mm"); return im.resize((150,120),Image.LANCZOS)
 def corazon():
     im=Image.new("RGBA",(240,240)); d=ImageDraw.Draw(im); d.ellipse((20,30,130,140),fill=ACC); d.ellipse((110,30,220,140),fill=ACC); d.polygon([(28,110),(212,110),(120,220)],fill=ACC); return im.resize((96,96),Image.LANCZOS)
-BU=[burbuja("B",VERDE),burbuja("A",(74,120,220)),burbuja("C",(226,150,20)),corazon()]
+BU=[burbuja("B",VERDE),burbuja("A",ACERO),burbuja("C",WHITE,TINTA),corazon()]
 def comenta(fr,v):
     if not T(59)<=v<T(65)+.3: return
     o=1-ease((v-T(65)+.1)/.3)
@@ -103,7 +103,7 @@ def cierre(fr,v):
     if u<0: return
     q=lambda a,d=1.0:suave((u-a)/d); pon_logo(fr,272,ease(u/.6),q(.2,.6)); d=ImageDraw.Draw(fr); e=ease((u-.35)/.7)
     if e>.01: d.rounded_rectangle((X0,546,X0+ANCHO*e,552),3,fill=ACC)
-    txt(fr,"Síganos para la próxima trivia",X0,580,ar(tam(["Síganos para la próxima trivia"],90,88,800),88,800),WHITE,q(.5,.9)); txt(fr,"WhatsApp 8370-4751",X0,704,ar(46,88,800),(60,222,120),q(.8,.9)); txt(fr,"tornillos-ferreteros.com",X0+ANCHO,712,ar(38,88,600),MUTE,q(1.0,.9),"rs")
+    txt(fr,"Síganos para la próxima trivia",X0,580,ar(tam(["Síganos para la próxima trivia"],90,88,800),88,800),WHITE,q(.5,.9)); txt(fr,"WhatsApp 8370-4751",X0,704,ar(46,88,800),WHITE,q(.8,.9)); txt(fr,"tornillos-ferreteros.com",X0+ANCHO,712,ar(38,88,600),MUTE,q(1.0,.9),"rs")
 def frame(t):
     v=t-OFF; fr=BG.copy(); cabeza(fr,v); comenta(fr,v); fr=personaje(fr,t,v); fiesta(fr,v); encabezado(fr,v); opciones(fr,v); cuenta(fr,v); ochos(fr,v); primero(fr,v); segundo(fr,v)
     if v<T(13)-.05:

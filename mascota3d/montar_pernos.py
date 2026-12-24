@@ -3,7 +3,8 @@ import json,sys,math,subprocess,pathlib
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 D=pathlib.Path(sys.argv[1]); OUT=sys.argv[2]; HERE=pathlib.Path(__file__).resolve().parent; N=HERE/"piezas-pernos"; D3=N/"columna"
 W,H,FPS,OFF=1080,1920,24,.10
-RED,INK=(205,6,6),(24,26,27)
+import animador as AN
+from animador import neutro,bloque,ACC,MUTE,WHITE,TINTA,ACERO,CLARO   # paleta oficial
 FD="/usr/share/fonts/opentype/inter/"; font=lambda s,w="ExtraBold":ImageFont.truetype(f"{FD}InterDisplay-{w}.otf",s)
 CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); VEND=CH[-1][2]; MUS=30.92; DUR=round(VEND+OFF+3.75,2)
 TB=lambda i:WD[29+i][1]  # frase de la barra lisa: Y0 en1 barra2 lisa3 grado4 cuarenta5 y6 sesenta7
@@ -15,8 +16,8 @@ import numpy as np
 def borde(im):   # difumina la sombra del piso antes de llegar al borde de la pieza
     a=np.array(im).astype(float); h,w=a.shape[:2]; x=np.minimum(np.arange(w),w-1-np.arange(w))/230; y=(h-1-np.arange(h))/110
     e=np.clip(np.minimum(x[None,:],y[:,None]),0,1); e=e*e*(3-2*e); al=a[...,3]; k=np.clip((al-150)/70,0,1); a[...,3]=al*(k+(1-k)*e); return Image.fromarray(a.astype("uint8"),"RGBA")
-P={k:borde(v) for k,v in P.items()}
-F=(400,375); M={m:rgba(D/f"m_{m}.png") for m in("cerrada","chica","media","abierta","o")}; BL=rgba(D/"parpadeo.png"); HAND=[rgba(D/f"mano_{i}.png") for i in range(4)]
+P={k:borde(neutro(v)) for k,v in P.items()}
+F=(400,375); M={m:neutro(rgba(D/f"m_{m}.png")) for m in("cerrada","chica","media","abierta","o")}; BL=neutro(rgba(D/"parpadeo.png")); HAND=[neutro(rgba(D/f"mano_{i}.png")) for i in range(4)]
 def soft(w,h,f=9):
     m=Image.new("L",(w,h),0); ImageDraw.Draw(m).rectangle((f,f,w-f,h-f),fill=255); return m.filter(ImageFilter.GaussianBlur(f/2.2))
 def put(base,crop,org,box,f=9):
@@ -82,7 +83,6 @@ def ar(size,wd=88,wg=800):   # Archivo variable: (peso, ancho)
         f=ImageFont.truetype(str(HERE/"fuentes/Archivo.ttf"),size); ax=[x["name"] for x in f.get_variation_axes()]
         f.set_variation_by_axes([wg if b"eight" in n else wd for n in ax]); _f[k]=f
     return _f[k]
-WHITE,ACC,MUTE=(255,255,255),(255,46,40),(196,200,204)
 expo=lambda x:1 if x>=1 else 0 if x<=0 else 1-2**(-10*x)
 inq=lambda x:min(1,max(0,x))**3
 X0,ANCHO=72,936
@@ -90,19 +90,7 @@ def tam(lines,mx,wd=88,wg=800):   # tamaño más grande que cabe
     n=mx
     while max(ar(n,wd,wg).getlength(l) for l in lines)>ANCHO: n-=2
     return n
-def shadow_text(L,xy,tx,f,col):
-    d=ImageDraw.Draw(L); d.text(xy,tx,font=f,fill=col,anchor="ls")
-def titular(fr,v,a,b,lines,y,mx=150,hot=()):
-    """lines: [(texto, índice de la primera palabra)], cada palabra sube desde su línea al decirse."""
-    if not a-.05<=v<b+.2: return
-    n=tam([l for l,_ in lines],mx); f=ar(n); lh=int(n*1.02); out=inq((v-b)/.2)
-    for j,(l,i) in enumerate(lines):
-        box=Image.new("RGBA",(W,int(n*1.3))); x=X0; base=int(n*.98)
-        for q,w in enumerate(l.split()):
-            e=expo((v-TA(i+q)+.07)/.42)
-            if e>0: shadow_text(box,(x,base+(1-e)*n*1.2-out*n*1.35),w,f,ACC if i+q in hot else WHITE)
-            x+=f.getlength(w+" ")
-        fr.paste(box,(0,int(y+j*lh)),box)
+titular=lambda fr,v,a,b,lines,y,mx=150,hot=():AN.titular(fr,v,TA,a,b,lines,y,mx,hot)   # el mismo título con bloque rojo de todos los videos
 # ---------- fotos ----------
 FW,FH=800,600
 def cubrir(im,box=None):
@@ -113,7 +101,7 @@ def producto(n,rot=0,esc=.70):   # foto de catálogo sobre fondo claro
     k=min(w*esc/im.width,h*esc/im.height) if not rot else w*esc/im.width; im=im.resize((int(im.width*k),int(im.height*k)),Image.LANCZOS)
     c=Image.new("RGB",(w,h),"white"); c.paste(im,((w-im.width)//2,(h-im.height)//2-(20 if rot else 100))); g=np.linspace(1,.86,h)[:,None,None]; return Image.fromarray((np.array(c)*g).astype("uint8"))
 O=lambda n:Image.open(D/n)
-FOTO=dict(perno=producto("perno.jpg",24,1.0),corte=cubrir(O("corte.jpg"),(420,170,1198,668)),roscado=cubrir(Image.open(N/"roscado.jpg"),(620,255,1152,654)),tuerca=producto("tuerca.jpg"))
+FOTO=dict(perno=neutro(producto("perno.jpg",24,1.0)),corte=cubrir(AN.foto_marca(O("corte.jpg").crop((420,170,1198,668)),(0,0,362,235))),roscado=cubrir(AN.foto_marca(Image.open(N/"roscado.jpg").crop((620,255,1152,654)))),tuerca=neutro(producto("tuerca.jpg")))
 MK=Image.new("L",(FW*2,FH*2),0); ImageDraw.Draw(MK).rounded_rectangle((0,0,FW*2-1,FH*2-1),68,fill=255); MK=MK.resize((FW,FH),Image.LANCZOS)
 SH=Image.new("L",(FW+160,FH+160),0); ImageDraw.Draw(SH).rounded_rectangle((80,95,FW+80,FH+95),34,fill=150); SH=SH.filter(ImageFilter.GaussianBlur(30))
 from perno2d import Perno,sombra
@@ -129,21 +117,21 @@ def ficha(phi):
 FOTO["ele"]=FOTO["jota"]=None
 FICHA={"ele":ficha(math.pi/2),"jota":ficha(math.pi)}
 def plano(u):   # plano del perno que se dibuja solo
-    c=Image.new("RGB",(FW*2,FH*2),(20,58,104)); d=ImageDraw.Draw(c)
-    for i in range(0,FW*2,50): d.line((i,0,i,FH*2),fill=(29,70,120) if i%250 else (40,84,138),width=2)
-    for i in range(0,FH*2,50): d.line((0,i,FW*2,i),fill=(29,70,120) if i%250 else (40,84,138),width=2)
-    p=lambda a,b:ease((u-a)/b); LN=(236,243,250); AM=(255,196,84); y0,g=440,38; x0,x1,R=200,1130,110
+    c=Image.new("RGB",(FW*2,FH*2),(250,250,250)); d=ImageDraw.Draw(c)   # en papel: líneas negras y medidas en rojo
+    for i in range(0,FW*2,50): d.line((i,0,i,FH*2),fill=CLARO if i%250 else MUTE,width=2)
+    for i in range(0,FH*2,50): d.line((0,i,FW*2,i),fill=CLARO if i%250 else MUTE,width=2)
+    p=lambda a,b:ease((u-a)/b); LN=TINTA; AM=ACC; y0,g=440,38; x0,x1,R=200,1130,110
     pts=[(x1,y0+g),(x0,y0+g),(x0,y0-g),(x1,y0-g)]
     borde=[(x0+(x1-x0)*i/40,y0+g) for i in range(41)]+[(x1+(R+g)*math.sin(q),y0-R+(R+g)*math.cos(q)) for q in np.linspace(0,math.pi/2,16)]+[(x1+R+g,90),(x1+R-g,90)]+[(x1+(R-g)*math.sin(q),y0-R+(R-g)*math.cos(q)) for q in np.linspace(math.pi/2,0,16)]+[(x0+(x1-x0)*i/40,y0-g) for i in range(40,-1,-1)]+[(x0,y0+g)]
     e=p(.08,.6); m=max(2,int(len(borde)*e)); 
     if e>0: d.line(borde[:m],fill=LN,width=9,joint="curve")
     e=p(.4,.4)
-    for i in range(int(17*e)): x=x0+14+i*20; d.line((x,y0-g,x+9,y0+g),fill=(150,190,232),width=4)
+    for i in range(int(17*e)): x=x0+14+i*20; d.line((x,y0-g,x+9,y0+g),fill=ACERO,width=4)
     e=p(.6,.35)
     def cota(a,b,y,tx,mm):
         q=(a+b)/2; h=(b-a)/2*e
         if e>0: d.line((q-h,y,q+h,y),fill=AM,width=5); [d.line((q+z*h,y-24,q+z*h,y+24),fill=AM,width=5) for z in(-1,1)]
-        if e>.6: d.text((q if y<400 else x0+150,y-44 if y<400 else y+50),tx,font=ar(60,100,600),fill=(255,214,130),anchor="mm")
+        if e>.6: d.text((q if y<400 else x0+150,y-44 if y<400 else y+50),tx,font=ar(60,100,700),fill=ACC,anchor="mm")
     cota(x0,x0+350,320,"Rosca 200",0); cota(x0,x1+R+g,615,"700 mm",0)
     return c.resize((FW,FH),Image.LANCZOS)
 DIN={"plano":plano,"dobla":dobla,"ele":lambda u:FICHA["ele"],"jota":lambda u:FICHA["jota"]}
@@ -173,20 +161,20 @@ def fotos(fr,v):
 # ---------- teléfono ----------
 NUM="8370-4751"; TN=[T(25),T(25)+.32,T(28),T(28)+.2,None,T(29),T(29)+.3,T(32)-.45,T(32)-.2]
 suave=lambda x:1-(1-min(1,max(0,x)))**4
+WSP=rgba(D/"whatsapp.png")
 def numero(fr,v):
     a,b=T(25)-.06,T(35)-.62
     if not a<=v<b+.45: return
     n=240; f=ar(n,62,900); cw=max(f.getlength(c) for c in "0123456789")+2; hw=f.getlength("-")+10; x=(W-(8*cw+hw))/2; o=ease((v-b)/.45); H2=int(n*.92)
     e=suave((v-a)/.8); t=ar(60,100,700); L=Image.new("RGBA",(W,90)); ImageDraw.Draw(L).text((X0+82,62+(1-e)*90-o*30),"WhatsApp",font=t,fill=WHITE,anchor="ls"); r_=30*suave((v-a)/.8)*(1-o)
     if r_>2:
-        q=Image.new("RGBA",(180,180)); qd=ImageDraw.Draw(q); c_=90; g=r_*3-4; qd.ellipse((c_-g,c_-g,c_+g,c_+g),fill=(37,211,102)); qd.polygon([(c_-g*.98,c_+g*.98),(c_-g*.9,c_+g*.25),(c_-g*.2,c_+g*.92)],fill=(37,211,102)); g*=.52
-        qd.rounded_rectangle((c_-g*.95,c_-g*.62,c_+g*.95,c_-g*.28),6,fill="white"); qd.rounded_rectangle((c_-g*.95,c_+g*.12,c_+g*.35,c_+g*.46),6,fill="white"); q=q.resize((64,64),Image.LANCZOS); L.paste(q,(X0,9),q)
+        z=max(4,int(r_*2.13)); q=WSP.resize((z,z),Image.LANCZOS); L.paste(q,(X0+32-z//2,41-z//2),q)   # el mismo ícono blanco de las imágenes
     L.putalpha(L.getchannel("A").point(lambda p:int(p*e*(1-o)))); fr.paste(L,(0,352),L); y=450
     for i,c in enumerate(NUM):
         w=hw if c=="-" else cw; box=Image.new("RGBA",(int(w)+2,H2)); d=ImageDraw.Draw(box); base=int(n*.80)
         if c=="-":
             e=suave((v-T(29)+.2)/.7)
-            if e>0: d.text((w/2,base-o*H2*.35),"-",font=f,fill=ACC+(int(255*e*(1-o)),),anchor="ms")
+            if e>0: d.text((w/2,base-o*H2*.35),"-",font=f,fill=WHITE+(int(255*e*(1-o)),),anchor="ms")
         else:
             t0=TN[i]-.18; e=suave((v-t0)/1.25)
             if v>=t0:
@@ -201,7 +189,7 @@ def numero(fr,v):
     if o<.05 and e>.02: d.rounded_rectangle((X0,712,X0+ANCHO*e,722),5,fill=ACC)
 # ---------- marca ----------
 sys.path.insert(0,str(HERE)); from logo import logo
-LG=logo(ANCHO/1790,WHITE,(232,16,20),str(HERE/"fuentes/Montserrat-SemiBold.ttf")); _k=ANCHO/1790; CX=int(1415*_k); LX=X0-int(33*_k)
+LG=logo(ANCHO/1790); _k=ANCHO/1790; CX=int(1415*_k); LX=X0-int(33*_k)
 def pon_logo(fr,y,a,b,al=1):
     """a: avance de TORNILLOS (barrido suave), b: entrada del MG"""
     L=np.array(LG).astype(float); w=L.shape[1]; x=np.arange(w); f=150
@@ -220,7 +208,7 @@ def cierre(fr,v):
     q=lambda a,d=1.0:suave((u-a)/d); pon_logo(fr,272,ease(u/.7),q(.25,.7)); d=ImageDraw.Draw(fr); e=ease((u-.5)/.9)
     if e>.01: d.rounded_rectangle((X0,546,X0+ANCHO*e,552),3,fill=ACC)
     f=ar(tam(["8370-4751"],400,62,900),62,900); sube(fr,"8370-4751",X0-4,552,f,WHITE,q(.75,1.2)); yy=552+f.size
-    sube(fr,"WhatsApp",X0,yy+22,ar(54,88,800),(60,222,120),q(1.2,1.1)); g=ar(46,88,600); sube(fr,"tornillos-ferreteros.com",X0+ANCHO-g.getlength("tornillos-ferreteros.com"),yy+30,g,MUTE,q(1.55,1.1))
+    sube(fr,"WhatsApp",X0,yy+22,ar(54,88,800),WHITE,q(1.2,1.1)); g=ar(46,88,600); sube(fr,"tornillos-ferreteros.com",X0+ANCHO-g.getlength("tornillos-ferreteros.com"),yy+30,g,MUTE,q(1.55,1.1))
 TIT=[(0,TA(6)-.2,[("¿Qué amarra",0),("esta columna",2),("al concreto?",4)],258,124,(5,)),(TA(6),TA(9)-.2,[("¡Pernos",6),("de anclaje!",7)],240,162,(8,)),
  (TA(9),TA(13)-.25,[("¡Son mi",10),("especialidad!",12)],262,160,(12,)),
  (TA(13),TA(19)-.25,[("Rectos,",13),("en L o en J",14)],262,150,(15,18)),
@@ -248,6 +236,7 @@ def formas(fr,v):
     s1=lambda x:1-(1-min(1,max(0,x)))**3; w=(v-TA(14))/.62; phi=math.pi/2*(ease(w)+.09*math.sin(min(1,max(0,(v-TA(14)-.5)/.4))*math.pi)*(1 if v<TA(16) else 0)+ease((v-TA(16)-.05)/.6)); phi=min(phi,math.pi)
     e=expo((v-a)/.6); o=inq((v-b)/.35); tot,rec=932,640; im,ej=PG.dibuja(total=tot,recto=rec,phi=phi,rosca=300*ease((v-a-.15)/.5),aro=ease((v-a-.45)/.35)); q,m=sombra(im)
     ancho=tot if phi<.01 else max(rec+PG.R+PG.D/2,rec+(PG.R*math.sin(min(phi,math.pi/2))+(tot-rec-PG.R*phi)*max(0,math.cos(phi)))); x=(W-ancho)/2-(1-e)*1100+o*1150; fr.paste(q,(int(x-m),int(872-ej-m)),q)
+# colores de la norma F1554: se ven en la punta pintada; los números van en blanco
 COL={36:(74,150,255),55:(255,200,20),105:(255,60,52)}
 def _col(g):
     q,_=Perno(N,.52).dibuja(total=968,recto=968,rosca=330,aro=1,punta=g); return sombra(q.transpose(Image.ROTATE_270),18,16,.6)
@@ -267,7 +256,7 @@ def numeros(fr,v):
     for g,i,x in((36,20,216),(55,23,540),(105,27,864)):
         e=expo((v-TA(i)+.07)/.5)*(1-o)
         if e<=0: continue
-        f=ar(215,62,900); L=Image.new("RGBA",(330,215)); ImageDraw.Draw(L).text((165,190+(1-e)*215),str(g),font=f,fill=COL[g],anchor="ms"); fr.paste(L,(x-165,425),L)
+        f=ar(215,62,900); L=Image.new("RGBA",(330,215)); ImageDraw.Draw(L).text((165,190+(1-e)*215),str(g),font=f,fill=WHITE,anchor="ms"); fr.paste(L,(x-165,425),L)
 # ---------- barra lisa: grado 40 y 60 ----------
 def _lisa():
     q,_=Perno(N,.60).dibuja(total=968,recto=968,rosca=230,aro=0); return sombra(q.transpose(Image.ROTATE_270),18,16,.6)
@@ -282,9 +271,9 @@ def barras(fr,v):
 def barras_n(fr,v):
     b=TA(29)-.22
     if not TB(0)-.1<=v<b+.2: return
-    o=inq((v-b)/.2); f=ar(120); L=Image.new("RGBA",(W,160)); d=ImageDraw.Draw(L); x=X0
-    for tx,i,c in(("En",1,WHITE),("barra",2,ACC),("lisa",3,ACC)):
-        e=expo((v-TB(i)+.07)/.42)*(1-o); d.text((x,122+(1-e)*150),tx,font=f,fill=c,anchor="ls"); x+=f.getlength(tx+" ")
+    o=inq((v-b)/.2); f=ar(120); L=Image.new("RGBA",(W,170)); x=X0; xb=X0+f.getlength("En ")+9; eb,el=(expo((v-TB(i)+.07)/.42) for i in(2,3)); w1=f.getlength("barra"); bloque(L,xb,xb+w1*eb+(f.getlength("barra lisa")-w1)*el,122-o*150,f,"barra lisa",1 if eb>.01 else 0); d=ImageDraw.Draw(L)
+    for tx,i,x in(("En",1,X0),("barra",2,xb),("lisa",3,xb+f.getlength("barra "))):
+        e=expo((v-TB(i)+.07)/.42); d.text((x,122+(1-e)*150-o*150),tx,font=f,fill=WHITE,anchor="ls")
     e=expo((v-TB(4)+.07)/.42)*(1-o); d.text((X0+ANCHO,122+(1-e)*150),"Grado",font=ar(84),fill=WHITE,anchor="rs"); fr.paste(L,(0,240),L)
     for g,i,x in BAR:
         e=expo((v-TB(i)+.07)/.5)*(1-o); L=Image.new("RGBA",(330,235)); ImageDraw.Draw(L).text((165,210+(1-e)*235),str(g),font=ar(240,62,900),fill=WHITE,anchor="ms"); fr.paste(L,(x-165,415),L)
@@ -299,7 +288,7 @@ def cam(fr,v):   # acercamientos: (zoom, centro y, destino y)
     i=max(j for j,q in enumerate(K) if v>=q[0]); e=ease((v-K[i][0])/.16); A=K[max(i-1,0)]; B=K[i]; z,cy,dy=(A[n]+(B[n]-A[n])*e for n in(1,2,3)); z*=1+.012*min(2,v-max(B[0],0)) if v>B[0] else 1
     u=t3(v)-.62; sx=math.sin(u*90)*17*math.exp(-u*9) if 0<u<1 else 0
     return fr if abs(z-1)<.001 and abs(sx)<.3 else fr.transform((W,H),Image.AFFINE,(1/z,0,540-540/z,0,1/z,cy-(dy+sx)/z),Image.BICUBIC)
-BG=Image.open(D/"fondo.png").convert("RGB")
+BG=neutro(Image.open(D/"fondo.png").convert("RGB"))
 _y=np.arange(H)[:,None,None]; _k=.74-.44*np.clip((_y-650)/750,0,1); BG=Image.fromarray((np.array(BG.convert("RGB"))*(1-_k)+np.array((17,18,20))*_k).astype("uint8")).convert(BG.mode)
 def frame(t):
     v=t-OFF
