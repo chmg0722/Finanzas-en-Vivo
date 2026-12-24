@@ -8,8 +8,7 @@ S={k:[pre(p) for p in sorted((N/"tomas").glob(k+"*.png"))] for k in "TKL"}
 clip=lambda x:min(1,max(0,x))
 BGA=BG; BGD=Image.fromarray((np.array(BG).astype(float)*np.array((.55,.62,.86))).astype("uint8"))   # luz fría para el drama
 def pieza(fr,k,x,y=415,dx=0,al=1):
-    L=S[k]; x=min(max(0,2*x+.5)//1,len(L)-1.001) if k=="T" else min(max(0,x),len(L)-1.001); i=int(x); z=x-i; m=(L[i]*(1-z)+L[i+1]*z)*al; im=Image.fromarray(np.clip(m,0,255).astype("uint8"),"RGBA"); s=972/im.width; im=im.resize((972,int(im.height*s)),Image.LANCZOS)
-    q=Image.new("RGBA",(W,H)); q.paste(im,(int(54+dx),y)); r,g,b,a=q.split(); fr.paste(ImageChops.add(Image.composite(Image.new("RGB",(W,H)),fr,a),Image.merge("RGB",(r,g,b))))
+    L=S[k]; x=min(max(0,2*x+.5)//1,len(L)-1.001) if k=="T" else min(max(0,x),len(L)-1.001); i=int(x); z=x-i; m=(L[i]*(1-z)+L[i+1]*z)*al; pon_pre(fr,m,972,54+dx,y)
 def rot(fr,tx,x,y,col,e,sz=62,an="ls"): txt(fr,tx,x,y,ar(sz,88,800),col,e,an)
 def vueltas(fr,v):   # la llave da tres vueltas
     a,b=T(4),T(20)+.55
@@ -25,11 +24,6 @@ def vueltas(fr,v):   # la llave da tres vueltas
 def linea(fr,x0,x1,y,e,col):   # raya punteada del largo original
     d=ImageDraw.Draw(fr); x=x0
     while x<x0+(x1-x0)*e: d.line((x,y,min(x+18,x1),y),fill=col,width=5); x+=32
-def equis(e):
-    k=2; im=Image.new("RGBA",(320*k,320*k)); d=ImageDraw.Draw(im); g=30*k
-    for (a,b,c,f),p in(((40,40,280,280),clip(e*2)),((280,40,40,280),clip(e*2-1))):
-        if p>0: x1,y1=(a+(c-a)*p)*k,(b+(f-b)*p)*k; d.line((a*k,b*k,x1,y1),fill=ACC,width=g*2//2); [d.ellipse((x-g/2,y-g/2,x+g/2,y+g/2),fill=ACC) for x,y in((a*k,b*k),(x1,y1))]
-    return im.resize((320,320),Image.LANCZOS)
 def visto():
     k=2; im=Image.new("RGBA",(150*k,150*k)); d=ImageDraw.Draw(im); d.ellipse((4,4,296,296),fill=VERDE); d.line([(76,154),(128,206),(222,98)],fill=WHITE,width=30,joint="curve"); return im.resize((150,150),Image.LANCZOS)
 VIS=visto()

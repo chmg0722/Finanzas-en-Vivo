@@ -10,8 +10,7 @@ def letrero(fr,tx,cx,col,e):   # rótulo centrado de cada lado
     if e<=.01: return
     f=ar(62,88,800); h=int(f.size*1.35); L=Image.new("RGBA",(W,h)); ImageDraw.Draw(L).text((cx,f.size+(1-e)*h),tx,font=f,fill=col,anchor="ms"); fr.paste(L,(0,345),L)
 def pieza(fr,m,s,dx,y):   # m: imagen premultiplicada
-    im=Image.fromarray(np.clip(m,0,255).astype("uint8"),"RGBA"); im=im.resize((int(im.width*s),int(im.height*s)),Image.LANCZOS)
-    L=Image.new("RGBA",(W,H)); L.paste(im,(int(540-im.width/2+dx),y)); r,gg,bb,al=L.split(); fr.paste(ImageChops.add(Image.composite(Image.new("RGB",(W,H)),fr,al),Image.merge("RGB",(r,gg,bb))))
+    w=int(m.shape[1]*s); pon_pre(fr,m,w,540-w/2+dx,y)
 def compara(fr,v):
     a,b=T(26),T(46)
     if not a-.1<=v<b+.1: return

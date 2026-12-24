@@ -1,6 +1,7 @@
 """Plantilla de los episodios de trivia. Cada episodio llama a carga(...) con su parte del medio y luego a produce(...)."""
 from animador import *
 import random
+clip=lambda x:min(1,max(0,x))
 VERDE=(38,196,104); OFF=.10; MUS=34.53
 C={}   # datos del episodio
 T=lambda i:C["W"][i][1]
@@ -70,6 +71,11 @@ def comenta(fr,v):
         a=T(C["at"]+1)+.24*i; u=v-a
         if u<=0: continue
         k=(0,3,1,0,3,2,3,0,3)[i]; pega(fr,BU[k],(905,700,960,790,860,640,930,740,880)[i]+26*math.sin(i*2.1+u*2),1120-290*(1-math.exp(-u*1.3)),back(u/.3),max(0,min(1,(1.5-u)/.5))*o)
+def equis(e):
+    k=2; im=Image.new("RGBA",(320*k,320*k)); d=ImageDraw.Draw(im); g=30*k
+    for (a,b,c,f),p in(((40,40,280,280),clip(e*2)),((280,40,40,280),clip(e*2-1))):
+        if p>0: x1,y1=(a+(c-a)*p)*k,(b+(f-b)*p)*k; d.line((a*k,b*k,x1,y1),fill=ACC,width=g*2//2); [d.ellipse((x-g/2,y-g/2,x+g/2,y+g/2),fill=ACC) for x,y in((a*k,b*k),(x1,y1))]
+    return im.resize((320,320),Image.LANCZOS)
 def cierre(fr,v):
     u=v-C["VEND"]-.08
     if u<0: return

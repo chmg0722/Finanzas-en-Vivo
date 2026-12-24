@@ -1,4 +1,4 @@
-"""Cabeza de tornillo 8.8 girando. Uso: python cabeza3d.py CARPETA inicio fin paso ancho muestras"""
+"""Cabeza de tornillo girando. Uso: python cabeza3d.py CARPETA inicio fin paso ancho muestras [marca, por defecto 8.8]"""
 import sys,pathlib
 from personaje import *
 O,a,b,p,w,sm=sys.argv[1],*map(int,sys.argv[2:7]); H=pathlib.Path(__file__).resolve().parent
@@ -9,7 +9,7 @@ prism(hexa,0,.95,m,.10,8); lathe([(0,.95),(1.24,.95),(1.20,1.0),(0,1.0)],m); lat
 F=bpy.data.fonts.load(str(H/"fuentes/Archivo.ttf")); M=bpy.data.fonts.load(str(H/"fuentes/Montserrat-SemiBold.ttf"))
 def txt(t,s,y,f):
     c=bpy.data.curves.new("t","FONT"); c.body=t; c.font=f; c.size=s; c.align_x="CENTER"; c.align_y="CENTER"; c.extrude=.09; c.bevel_depth=.016; c.bevel_resolution=3; c.offset=.006; c.materials.append(hi); o=bpy.data.objects.new("t",c); bpy.context.collection.objects.link(o); o.location=(0,y,1.03)
-txt("8.8",1.18,-.16,M); txt("MG",.42,.70,M)
+MA=sys.argv[7] if len(sys.argv)>7 else "8.8"; txt(MA,1.18 if len(MA)<4 else .80,-.16,M); txt("MG",.42,.70,M)
 g=bpy.data.objects.new("g",None); bpy.context.collection.objects.link(g)
 for o in list(bpy.data.objects):
     if o.parent is None and o is not g: o.parent=g

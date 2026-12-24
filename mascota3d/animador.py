@@ -99,6 +99,11 @@ BG=Image.open(D/"fondo.png").convert("RGB")
 _y=np.arange(H)[:,None,None]; _k=.74-.44*np.clip((_y-650)/750,0,1); BG=Image.fromarray((np.array(BG)*(1-_k)+np.array((17,18,20))*_k).astype("uint8"))
 _FR=None
 def _fb(i): return _FR(i/FPS).convert("RGB").tobytes()
+def pon_pre(fr,A,ancho,x,y):
+    """Pega una toma cuyo color ya viene multiplicado por la transparencia. Se escala canal por canal: como RGBA, Pillow multiplica otra vez y deja un filo punteado."""
+    A=np.clip(A,0,255).astype("uint8"); h=int(A.shape[0]*ancho/A.shape[1]); C4=[]
+    for i in range(4): c=Image.new("L",(W,H)); c.paste(Image.fromarray(A[...,i]).resize((ancho,h),Image.LANCZOS),(int(x),int(y))); C4.append(c)
+    a=C4[3]; fr.paste(ImageChops.add(Image.composite(Image.new("RGB",(W,H)),fr,a),Image.merge("RGB",[ImageChops.darker(c,a) for c in C4[:3]])))
 def exporta(frame,out,DUR,voz,OFF,mus,durmus,ev,VOL,prueba=None):
     """ev: [(sonido, segundo)] con archivos de piezas/"""
     global _FR

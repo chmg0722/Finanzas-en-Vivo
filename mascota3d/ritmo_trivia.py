@@ -48,7 +48,14 @@ C=[(c,round(m1(a),3),round(m1(b),3)) for c,a,b in C]; W=[(w,round(m1(en(t)),3)) 
 t0=W[iB+3][1]; g=np.arange(t0-.22,t0+.03,.005); cor=float(min(g,key=lambda t:np.abs(y[int((t-.012)*SR):int((t+.012)*SR)]).mean())); EX=1.0   # la respuesta se queda en pantalla
 A,B=y[:int(cor*SR)].copy(),y[int(cor*SR):].copy(); A[-300:]*=np.linspace(1,0,300); B[:300]*=np.linspace(0,1,300); y=np.concatenate([A,np.zeros(int(EX*SR),"f4"),B])
 mv=lambda t:round(t+EX,3) if t>=t0-.03 else t
-C=[(c,mv(a),mv(b) if a>=t0-.03 else min(b,cor)) for c,a,b in C]; W=[(w,mv(t)) for w,t in W]; json.dump(W,open(N/"words.json","w")); json.dump(C,open(N/"chars.json","w")); y*=.13/np.sqrt((y[np.abs(y)>.02]**2).mean()); wav(N/"voz.wav",y[:,None])
+C=[(c,mv(a),mv(b) if a>=t0-.03 else min(b,cor)) for c,a,b in C]; W=[(w,mv(t)) for w,t in W]; 
+# la letra de la respuesta va pegada a "¡Es la", y el silencio que sigue no pasa de 1.75 s
+if W[iB+2][1]>W[iB+1][1]+.6: q=W[iB+1][1]+.17; C=[(c,q if W[iB+2][1]-.02<=a<t0+EX-.03 else a,q+.25 if W[iB+2][1]-.02<=a<t0+EX-.03 else b) for c,a,b in C]; W[iB+2]=(W[iB+2][0],round(q,3))
+fin=W[iB+3][1]-.04; k=fin
+while k>W[iB][1] and np.sqrt((y[int((k-.02)*SR):int(k*SR)]**2).mean())<.012: k-=.01
+if fin-k>1.75:
+    so=fin-k-1.75; m=k+.9; y=np.concatenate([y[:int(m*SR)],y[int((m+so)*SR):]]); r=lambda t:round(t-so,3) if t>=m+so-.01 else t; C=[(c,r(a),r(b)) for c,a,b in C]; W=[(w,r(t)) for w,t in W]; print("silencio recortado",round(so,2))
+json.dump(W,open(N/"words.json","w")); json.dump(C,open(N/"chars.json","w")); y*=.13/np.sqrt((y[np.abs(y)>.02]**2).mean()); wav(N/"voz.wav",y[:,None])
 print("voz",len(y)/SR); print([(i,)+w for i,w in enumerate(W)])
 # música: repite cuatro compases más que la del anuncio de pernos
 z=dec(H/"piezas-pernos/mus.wav",2); L=7.264; a=6.0; i=int(a*SR); j=int((a+L)*SR); h=int(.03*SR); q=np.linspace(0,1,h)[:,None]
