@@ -162,12 +162,14 @@ def build(pose):
             g=mat("brillo","#ffffff",.2); gi=g.node_tree.nodes["Principled BSDF"].inputs; gi["Emission Color"].default_value=(1,1,1,1); gi["Emission Strength"].default_value=1.3
             ball((x-.075+look.x*.2-.02*sx,YF-.115,ez+.11+look.y*.2),(.05,.02,.06),g)
         dy=pose.get("brows",(0,0))[(sx+1)//2]
-        tube([on(x-.23*sx,3.83+dy,.03),on(x-.02*sx,3.93+dy,.05),on(x+.25*sx,3.86+dy,.03)],.052,brow,[1.1,1.15,.65])
+        ti=pose.get("tilt",0); tube([on(x-.23*sx,3.83+dy+ti,.03),on(x-.02*sx,3.93+dy+ti*.35,.05),on(x+.25*sx,3.86+dy-ti*.75,.03)],.052,brow,[1.1,1.15,.65])
     if face=="hablando": w,t0,dp=.28,3.07,.27
     else: w,t0,dp=.46,3.05,.25
     BOCAS={"cerrada":(.40,2.99,0),"chica":(.30,3.03,.10),"media":(.36,3.04,.18),"abierta":(.44,3.05,.27),"o":(.19,3.07,.25)}
     if "m" in pose: w,t0,dp=BOCAS[pose["m"]]
     top=lambda x:t0+.10*(x/w)**2; bot=lambda x:t0+.10-(dp+.10)*(max(0,1-(x/w)**2))**.6
+    if pose.get("triste"):   # las puntas de la boca hacia abajo
+        w*=.80; tb=t0+(.05 if dp else .07); top=lambda x:tb-.11*(x/w)**2+(0 if dp else .02); bot=lambda x:top(x)-dp*.92*(max(0,1-(x/w)**2))**.45
     if dp==0: tube([on(-w+2*w*i/24,top(-w+2*w*i/24),.01) for i in range(25)],.026,line)
     else:
         patch(top,bot,-w,w,.006,mouth)

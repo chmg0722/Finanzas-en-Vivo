@@ -31,7 +31,7 @@ def personaje(fr,t,v):
 def encabezado(fr,v):
     e=suave((v+.05)/.6)*(1-inq((v-T(C["sig"])+.15)/.2))
     if e<=.01: return
-    f=ar(44,92,800); a="¿Le falta un tornillo?"; w=int(f.getlength(a))+56; L=Image.new("RGBA",(W,80)); p=pastilla(w,72,(214,14,16)); L.paste(p,(X0,4),p); d=ImageDraw.Draw(L); d.text((X0+28,40),a,font=f,fill=WHITE,anchor="lm"); d.text((X0+w+24,40),f"Trivia {C['num']}",font=ar(44,92,600),fill=MUTE,anchor="lm")
+    f=ar(44,92,800); a="¿Le falta un tornillo?"; w=int(f.getlength(a))+56; L=Image.new("RGBA",(W,80)); p=pastilla(w,72,(214,14,16)); L.paste(p,(X0,4),p); d=ImageDraw.Draw(L); d.text((X0+28,40),a,font=f,fill=WHITE,anchor="lm"); d.text((X0+w+24,40),C.get("etiqueta") or f"Trivia {C['num']}",font=ar(44,92,600),fill=MUTE,anchor="lm")
     L.putalpha(L.getchannel("A").point(lambda q:int(q*e))); fr.paste(L,(0,int(236-(1-e)*50)),L)
 def opcion(l,tx,est,al):
     w,h=ANCHO,132; im=pastilla(w,h,{0:(38,41,45,238),1:VERDE+(255,),2:(38,41,45,238)}[est],30); d=ImageDraw.Draw(im); b=pastilla(96,96,(255,255,255,255) if est!=2 else (90,94,99,255),24); im.alpha_composite(b,(18,18)); d.text((66,68),l,font=ar(70,80,900),fill=(21,128,66) if est==1 else (24,26,28),anchor="mm"); d.text((144,68),tx,font=ar(62,90,700),fill=WHITE if est!=2 else (130,134,139),anchor="lm")
@@ -75,7 +75,7 @@ def cierre(fr,v):
     if u<0: return
     q=lambda a,d=1.0:suave((u-a)/d); pon_logo(fr,272,ease(u/.6),q(.2,.6)); d=ImageDraw.Draw(fr); e=ease((u-.35)/.7)
     if e>.01: d.rounded_rectangle((X0,546,X0+ANCHO*e,552),3,fill=ACC)
-    txt(fr,"Síganos para la próxima trivia",X0,580,ar(tam(["Síganos para la próxima trivia"],90,88,800),88,800),WHITE,q(.5,.9)); txt(fr,"WhatsApp 8370-4751",X0,704,ar(46,88,800),(60,222,120),q(.8,.9)); txt(fr,"tornillos-ferreteros.com",X0+ANCHO,712,ar(38,88,600),MUTE,q(1.0,.9),"rs")
+    fin=C.get("fin","Síganos para la próxima trivia"); txt(fr,fin,X0,580,ar(tam([fin],90,88,800),88,800),WHITE,q(.5,.9)); txt(fr,"WhatsApp 8370-4751",X0,704,ar(46,88,800),(60,222,120),q(.8,.9)); txt(fr,"tornillos-ferreteros.com",X0+ANCHO,712,ar(38,88,600),MUTE,q(1.0,.9),"rs")
 def frame(t):
     v=t-OFF; fr=BG.copy(); k=C; q=ease((v-T(k["A"])+.2)/.35)
     if q<1: k["heroe"](fr,v,q)

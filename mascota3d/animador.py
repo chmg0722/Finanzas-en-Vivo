@@ -9,6 +9,8 @@ def borde(im):   # difumina la sombra del piso antes de llegar al borde de la pi
     e=np.clip(np.minimum(x[None,:],y[:,None]),0,1); e=e*e*(3-2*e); al=a[...,3]; k=np.clip((al-150)/70,0,1); a[...,3]=al*(k+(1-k)*e); return Image.fromarray(a.astype("uint8"),"RGBA")
 P={p.stem:borde(rgba(p)) for p in (HERE/"transparente").glob("*.png")}
 F=(400,375); M={m:rgba(D/f"m_{m}.png") for m in("cerrada","chica","media","abierta","o")}; BL=rgba(D/"parpadeo.png"); HAND=[rgba(D/f"mano_{i}.png") for i in range(4)]
+_t=lambda n:rgba(D/f"t_{n}.png") if (D/f"t_{n}.png").exists() else None
+MT={m:_t(m) for m in M}; BLT=_t("parpadeo"); TRISTES=("triste","susto")   # boca y ojos de las poses tristes
 def soft(w,h,f=9):
     m=Image.new("L",(w,h),0); ImageDraw.Draw(m).rectangle((f,f,w-f,h-f),fill=255); return m.filter(ImageFilter.GaussianBlur(f/2.2))
 def put(base,crop,org,box,f=9):
@@ -25,8 +27,10 @@ def sprite(pose,m,blink,hand):
     if k not in cache:
         s=P[pose].copy()
         if hand is not None: s.paste(HAND[hand].crop((0,8,392,452)),(0,408))
-        if blink and pose!="pulgar": put(s,BL,F,EB)
-        if m: put(s,M[m],F,(440,554,704,662),3) if blink or pose=="pulgar" else put(s,M[m],F,MB)
+        tr=pose in TRISTES
+        if blink and pose!="pulgar": put(s,BLT if tr else BL,F,EB)
+        if m and tr: put(s,MT[m],F,(440,554,704,662) if blink else MB,3 if blink else 9)
+        elif m: put(s,M[m],F,(440,554,704,662),3) if blink or pose=="pulgar" else put(s,M[m],F,MB)
         r,g,b,a=s.split(); z=Image.new("L",s.size,0); pm=Image.composite(s.convert("RGB"),Image.new("RGB",s.size),a); pm.putalpha(a); cache[k]=pm
     return cache[k]
 def ease(x): x=min(1,max(0,x)); return x*x*(3-2*x)
