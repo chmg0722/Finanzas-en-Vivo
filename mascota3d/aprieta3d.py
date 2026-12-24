@@ -36,7 +36,7 @@ def llave(L_=2.0,r=.47):   # llave fija alrededor de la cabeza
     out=[(L_,.0),(L_,.17),(L_-.05,.21),(1.15,.17),(.92,.24)]+ext; low=[(x,-y) for x,y in out[1:]][::-1]
     pol=out[1:]+boca+low; n=len(pol); z=.105; V=[(x,y,k) for k in(-z,z) for x,y in pol]; o=ob("llave",V,[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[((i+1)%n,i,i+n,(i+1)%n+n) for i in range(n)],CROMO,False); q=o.modifiers.new("b","BEVEL"); q.width=.03; q.segments=3; q.limit_method="ANGLE"; return o
 alto=round(AN*.60)
-if TOMA=="T":   # 0-11 primera vuelta, 12-23 segunda, 24-41 la de más
+if TOMA=="T":   # va a medios cuadros (0-83): 0-22 primera vuelta, 24-46 segunda, 48-82 la de más
     mira((0,-12,3.6),(0,0,-.42)); caja((0,.95,-.31),(4.6,1.9,.58),AZ,.03); caja((0,.95,-.90),(4.6,1.9,.58),AZ2,.03)
     ca,ar_=cabeza(.42,.32,.03); nu=hexa(.42,.30,0,ZINC,.045); nu.location=(0,0,-1.36); cil(.48,.05,ZINC,(0,0,-1.215),96); b=Caña(-1.72,.05,.21,-.60); ll=llave(); ll.location=(0,0,.20)
     def pon(f):
@@ -53,4 +53,4 @@ else:   # L: 0-13 gira la llave de torque hasta el clic
     for i in range(9): x=1.0+i*.11; o=caja((x,-.112,.66),(.016,.02,.09 if i%2 else .14),NEG,0); g(o)
     def pon(f): G.rotation_euler.z=math.radians(17-37*ss(f/12)+(1.6 if f==13 else 0))
 r_.film_transparent=True; r_.resolution_x=AN; r_.resolution_y=alto; r_.image_settings.color_mode="RGBA"; r_.use_persistent_data=True; cy.samples=MU; cy.use_denoising=True; cy.max_bounces=5; cy.adaptive_threshold=.04; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"; sc.view_settings.exposure=.6
-for f in range(I0,I1+1,PASO): pon(f); r_.filepath=f"{OUT}/{TOMA}{f:03d}.png"; bpy.ops.render.render(write_still=True); print("LISTO",f,flush=True)
+for f in range(I0,I1+1,PASO): pon(f/2 if TOMA=="T" else f); r_.filepath=f"{OUT}/{TOMA}{f:03d}.png"; bpy.ops.render.render(write_still=True); print("LISTO",f,flush=True)

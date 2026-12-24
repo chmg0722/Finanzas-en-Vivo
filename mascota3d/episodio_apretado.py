@@ -8,7 +8,7 @@ S={k:[pre(p) for p in sorted((N/"tomas").glob(k+"*.png"))] for k in "TKL"}
 clip=lambda x:min(1,max(0,x))
 BGA=BG; BGD=Image.fromarray((np.array(BG).astype(float)*np.array((.55,.62,.86))).astype("uint8"))   # luz fría para el drama
 def pieza(fr,k,x,y=415,dx=0,al=1):
-    L=S[k]; x=min(max(0,x),len(L)-1.001); i=int(x); z=x-i; m=(L[i]*(1-z)+L[i+1]*z)*al; im=Image.fromarray(np.clip(m,0,255).astype("uint8"),"RGBA"); s=972/im.width; im=im.resize((972,int(im.height*s)),Image.LANCZOS)
+    L=S[k]; x=min(max(0,2*x+.5)//1,len(L)-1.001) if k=="T" else min(max(0,x),len(L)-1.001); i=int(x); z=x-i; m=(L[i]*(1-z)+L[i+1]*z)*al; im=Image.fromarray(np.clip(m,0,255).astype("uint8"),"RGBA"); s=972/im.width; im=im.resize((972,int(im.height*s)),Image.LANCZOS)
     q=Image.new("RGBA",(W,H)); q.paste(im,(int(54+dx),y)); r,g,b,a=q.split(); fr.paste(ImageChops.add(Image.composite(Image.new("RGB",(W,H)),fr,a),Image.merge("RGB",(r,g,b))))
 def rot(fr,tx,x,y,col,e,sz=62,an="ls"): txt(fr,tx,x,y,ar(sz,88,800),col,e,an)
 def vueltas(fr,v):   # la llave da tres vueltas
@@ -19,7 +19,8 @@ def vueltas(fr,v):   # la llave da tres vueltas
     def par(tx,i,tx2,j,col,fin):
         if v<T(i)-.1 or v>=fin: return
         q=1-inq((v-fin+.2)/.2); rot(fr,tx,X0,345,WHITE,expo((v-T(i)+.08)/.45)*q,66); rot(fr,tx2,X0+ANCHO,345,col,expo((v-T(j)+.08)/.45)*q,66,"rs")
-    par("Primera vuelta",4,"Todo bien",6,VERDET,T(8)-.05); par("Segunda vuelta",8,"Aguanto...",10,AMAR,T(12)+.1)
+    titular(fr,v,T,T(12),T(15)-.25,[("Y entonces dijo...",12)],330,110)
+    par("Primera vuelta",4,"Todo bien",6,VERDET,T(8)-.05); par("Segunda vuelta",8,"Aguanto...",10,AMAR,T(12)-.05)
     if T(15)-.1<=v<b: titular(fr,v,T,T(15),b-.2,[("¡Una más, por si acaso!",15)],330,130,(15,16))
 def linea(fr,x0,x1,y,e,col):   # raya punteada del largo original
     d=ImageDraw.Draw(fr); x=x0
@@ -52,7 +53,7 @@ def torque(fr,v):
     if 0<u<b-tc-.2:
         d=ImageDraw.Draw(fr); r0=70+130*(1-math.exp(-u*9))
         if u<.45: [d.line((265+r0*math.cos(q),610+r0*math.sin(q),265+(r0+55)*math.cos(q),610+(r0+55)*math.sin(q)),fill=AMAR,width=int(10*(1-u/.45))+1) for q in[i*math.pi/6 for i in range(12)]]
-        pega(fr,CLI,560,560,back(u/.25))
+        pega(fr,CLI,650,745,back(u/.25))
 def _cl():
     f=ar(84,88,900); w=int(f.getlength("¡Clic!"))+80; im=pastilla(w,128,AMAR+(255,)); ImageDraw.Draw(im).text((w/2,66),"¡Clic!",font=f,fill=(30,26,18),anchor="mm"); return im
 CLI=_cl()

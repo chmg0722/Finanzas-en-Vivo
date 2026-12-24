@@ -6,8 +6,9 @@ W,H,FPS,OFF=1080,1920,24,.10
 RED,INK=(205,6,6),(24,26,27)
 FD="/usr/share/fonts/opentype/inter/"; font=lambda s,w="ExtraBold":ImageFont.truetype(f"{FD}InterDisplay-{w}.otf",s)
 CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); VEND=CH[-1][2]; MUS=30.92; DUR=round(VEND+OFF+3.75,2)
-TA=lambda i:WD[i][1]      # inicio (s) de la palabra i, parte nueva
-T=lambda i:WD[i+16][1]   # lo mismo en el final compartido con el primer anuncio (i>=20)
+TB=lambda i:WD[29+i][1]  # frase de la barra lisa: Y0 en1 barra2 lisa3 grado4 cuarenta5 y6 sesenta7
+TA=lambda i:WD[i+(8 if i>=29 else 0)][1]      # inicio (s) de la palabra i, parte nueva (sin contar la barra lisa)
+T=lambda i:WD[i+24][1]   # lo mismo en el final compartido con el primer anuncio (i>=20)
 rgba=lambda p:Image.open(p).convert("RGBA")
 P={p:rgba(HERE/f"transparente/{p}.png") for p in("principal","saludo","pulgar","senala")}
 import numpy as np
@@ -43,7 +44,7 @@ def sprite(pose,m,blink,hand):
     return cache[k]
 def ease(x): x=min(1,max(0,x)); return x*x*(3-2*x)
 def back(x): x=min(1,max(0,x)); return 1+2.2*(x-1)**3+1.2*(x-1)**2
-SEG=[(0,"senala"),(TA(9)-.05,"principal"),(TA(13)-.05,"senala"),(TA(19)-.05,"principal"),(TA(29)-.05,"senala"),(TA(32)-.05,"principal"),(TA(33)-.05,"pulgar"),(T(20)-.05,"principal"),(T(25)-.05,"senala"),(T(35)-.05,"pulgar"),(T(43)-.05,"saludo"),(VEND+.12,"pulgar")]
+SEG=[(0,"senala"),(TA(9)-.05,"principal"),(TA(13)-.05,"senala"),(TA(19)-.05,"principal"),(TB(0)-.05,"pulgar"),(TB(4)-.05,"principal"),(TA(29)-.05,"senala"),(TA(32)-.05,"principal"),(TA(33)-.05,"pulgar"),(T(20)-.05,"principal"),(T(25)-.05,"senala"),(T(35)-.05,"pulgar"),(T(43)-.05,"saludo"),(VEND+.12,"pulgar")]
 BEAT=.4225*.9425*DUR/MUS  # duración de un tiempo de la música
 AX,AY=555,1284
 def char(fr,t):
@@ -252,7 +253,7 @@ def _col(g):
     q,_=Perno(N,.52).dibuja(total=968,recto=968,rosca=330,aro=1,punta=g); return sombra(q.transpose(Image.ROTATE_270),18,16,.6)
 GC={g:_col(g) for g in COL}
 def grados(fr,v):
-    b=TA(29)-.12
+    b=TB(0)-.10
     if not TA(19)-.1<=v<b+.35: return
     o=inq((v-b)/.35)
     for g,i,x in((36,20,216),(55,23,540),(105,27,864)):
@@ -260,13 +261,33 @@ def grados(fr,v):
         if e<=0: continue
         q,m=GC[g]; fr.paste(q,(int(x-q.width/2),int(672-m+(1-e)*1300+o*1500)),q)
 def numeros(fr,v):
-    b=TA(29)-.22
+    b=TB(0)-.20
     if not TA(19)-.1<=v<b+.2: return
     o=inq((v-b)/.2); d=ImageDraw.Draw(fr); e=expo((v-TA(19)+.07)/.42)*(1-o); L=Image.new("RGBA",(W,130)); q=ImageDraw.Draw(L); q.text((X0,100+(1-e)*120),"Grado",font=ar(104),fill=WHITE,anchor="ls"); q.text((X0+ANCHO,100+(1-e)*120),"ASTM F1554",font=ar(56,88,600),fill=MUTE,anchor="rs"); fr.paste(L,(0,255),L)
     for g,i,x in((36,20,216),(55,23,540),(105,27,864)):
         e=expo((v-TA(i)+.07)/.5)*(1-o)
         if e<=0: continue
         f=ar(215,62,900); L=Image.new("RGBA",(330,215)); ImageDraw.Draw(L).text((165,190+(1-e)*215),str(g),font=f,fill=COL[g],anchor="ms"); fr.paste(L,(x-165,425),L)
+# ---------- barra lisa: grado 40 y 60 ----------
+def _lisa():
+    q,_=Perno(N,.60).dibuja(total=968,recto=968,rosca=230,aro=0); return sombra(q.transpose(Image.ROTATE_270),18,16,.6)
+LISA=_lisa(); BAR=((40,5,216),(60,7,864))
+def barras(fr,v):
+    b=TA(29)-.12
+    if not TB(0)-.1<=v<b+.35: return
+    o=inq((v-b)/.35)
+    for g,i,x in BAR:
+        e=expo((v-TB(i)+.12)/.6)
+        if e>0: q,m=LISA; fr.paste(q,(int(x-q.width/2),int(672-m+(1-e)*1300+o*1500)),q)
+def barras_n(fr,v):
+    b=TA(29)-.22
+    if not TB(0)-.1<=v<b+.2: return
+    o=inq((v-b)/.2); f=ar(120); L=Image.new("RGBA",(W,160)); d=ImageDraw.Draw(L); x=X0
+    for tx,i,c in(("En",1,WHITE),("barra",2,ACC),("lisa",3,ACC)):
+        e=expo((v-TB(i)+.07)/.42)*(1-o); d.text((x,122+(1-e)*150),tx,font=f,fill=c,anchor="ls"); x+=f.getlength(tx+" ")
+    e=expo((v-TB(4)+.07)/.42)*(1-o); d.text((X0+ANCHO,122+(1-e)*150),"Grado",font=ar(84),fill=WHITE,anchor="rs"); fr.paste(L,(0,240),L)
+    for g,i,x in BAR:
+        e=expo((v-TB(i)+.07)/.5)*(1-o); L=Image.new("RGBA",(330,235)); ImageDraw.Draw(L).text((165,210+(1-e)*235),str(g),font=ar(240,62,900),fill=WHITE,anchor="ms"); fr.paste(L,(x-165,415),L)
 # ---------- escena 3D ----------
 CORTE=TA(6)-.06; FIN3=TA(9)-.08; t3=lambda v:v+OFF
 _som=Image.fromarray((np.clip(1-np.arange(H)/1000,0,1)**.8*150).astype("uint8")[:,None].repeat(W,1))
@@ -285,16 +306,16 @@ def frame(t):
     if v<FIN3: fr=cam(char(escena(v),t),v)
     else: fr=_taller(t,v)
     for a,b,l,y,mx,hot in TIT: titular(fr,v,a,b,l,y,mx,hot)
-    numeros(fr,v); numero(fr,v); marca(fr,v); cierre(fr,v)
+    numeros(fr,v); barras_n(fr,v); numero(fr,v); marca(fr,v); cierre(fr,v)
     return fr
 def _taller(t,v):
-    fr=BG.copy(); rain(fr,v,0); fotos(fr,v); formas(fr,v); grados(fr,v); fr=char(fr,t); rain(fr,v,1); fr=cam(fr,v)
+    fr=BG.copy(); rain(fr,v,0); fotos(fr,v); formas(fr,v); grados(fr,v); barras(fr,v); fr=char(fr,t); rain(fr,v,1); fr=cam(fr,v)
     return fr
 if len(sys.argv)>3:
     ts=[float(x) for x in sys.argv[3].split(",")]; o=Image.new("RGB",(360*len(ts),640))
     for i,t in enumerate(ts): o.paste(frame(t).resize((360,640),Image.LANCZOS),(360*i,0))
     o.save(OUT); sys.exit()
-ev=[("golpe",.60),("logo",OFF+CORTE),*[("clink",1.45+.13*i) for i in range(4)],("lluvia",OFF+TA(9)+.25),("whoosh",OFF+TA(9)-.15),("whoosh",OFF+TA(13)-.2),("whoosh",OFF+TA(14)-.05),("whoosh",OFF+TA(16)),("recibe",OFF+TA(20)+.1),("recibe",OFF+TA(23)+.1),("recibe",OFF+TA(27)+.1),("whoosh",OFF+T(25)-.2),("whoosh",OFF+T(43)-.2),("logo",OFF+VEND+.12)]+[("recibe",OFF+t+.12) for _,G in GR for t,_,_ in G]+[("clink",OFF+T(i)+.35) for i in(25,28,29,32)]
+ev=[("golpe",.60),("logo",OFF+CORTE),*[("clink",1.45+.13*i) for i in range(4)],("lluvia",OFF+TA(9)+.25),("whoosh",OFF+TA(9)-.15),("whoosh",OFF+TA(13)-.2),("whoosh",OFF+TA(14)-.05),("whoosh",OFF+TA(16)),("recibe",OFF+TA(20)+.1),("recibe",OFF+TA(23)+.1),("recibe",OFF+TA(27)+.1),("whoosh",OFF+TB(0)-.15),("recibe",OFF+TB(5)+.05),("recibe",OFF+TB(7)+.05),("whoosh",OFF+T(25)-.2),("whoosh",OFF+T(43)-.2),("logo",OFF+VEND+.12)]+[("recibe",OFF+t+.12) for _,G in GR for t,_,_ in G]+[("clink",OFF+T(i)+.35) for i in(25,28,29,32)]
 VOL=dict(envia=.5,recibe=.38,golpe=.8,lluvia=.55,whoosh=.35,clink=.16,logo=.75)
 inp=[x for n,_ in ev for x in("-i",str(D/f"{n}.wav"))]; ms=lambda x:int(max(0,x)*1000)
 af=f"[1:a]adelay={ms(OFF)},apad[v];[v]asplit[v1][v2];[2:a]atempo={MUS/DUR:.4f},aformat=channel_layouts=stereo,volume=0.42[m];[m][v2]sidechaincompress=threshold=0.04:ratio=5:attack=15:release=250[mm];"+"".join(f"[{i+3}:a]volume={VOL[n]},adelay={ms(t)}[e{i}];" for i,(n,t) in enumerate(ev))+"[v1][mm]"+"".join(f"[e{i}]" for i in range(len(ev)))+f"amix=inputs={len(ev)+2}:normalize=0:duration=longest,loudnorm=I=-14:TP=-1.5,afade=t=out:st={DUR-.35}:d=0.35[a]"
