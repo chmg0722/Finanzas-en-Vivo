@@ -37,4 +37,5 @@ def m1(t):
     return t+s
 en=lambda t:next((b for a,b,_,_ in ed if a+.02<t<b),t)
 C=[(c,round(m1(a),3),round(m1(b),3)) for c,a,b in C]; W=[(w,round(m1(en(t)),3)) for w,t in W]; json.dump(W,open(N/"words.json","w")); json.dump(C,open(N/"chars.json","w"))
+k=int(W[1][1]*SR); g=np.ones(len(y)); h=int(.05*SR); g[:k]=2.0; g[k:k+h]=np.linspace(2.0,1,h); y=y*g   # la primera palabra sale más suave: se refuerza
 y*=.13/np.sqrt((y[np.abs(y)>.02]**2).mean()); o=wave.open(str(N/"voz.wav"),"wb"); o.setparams((1,2,SR,0,"NONE","")); o.writeframes((np.clip(y,-1,1)*32767).astype("<i2").tobytes()); print("voz",len(y)/SR); print([(i,)+w for i,w in enumerate(W)])
