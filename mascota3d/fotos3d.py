@@ -22,7 +22,7 @@ A325 = [("A325", .27, 0, -.15, 0), ("raya", .17, 0, .30, 90), ("raya", .17, -.27
 @escena
 def ocho():   # macro de la cabeza con el 8.8 forjado
     m = zincado(rayado=.5, golpe=.10, grano=.12, polvo=.25); ciclorama((.020, .021, .024, 1), .42, 60, 25, 260, 0, .05, -80)
-    p = perno(2.0, 7.0, .25, m, 5.2, 3.0, 1.26, [("8.8", .36, 0, -.10, 0), ("M G", .135, 0, .245, 0)], alto=.034, N=170); apunta(p, (0, 0, 1.52), (-.30, -1, .06), -4)
+    p = perno(2.0, 7.0, .25, m, 5.2, 3.0, 1.26, [("8.8", .36, 0, -.10, 0), ("MG", .262, 0, .236, 0)], alto=.034, N=170); apunta(p, (0, 0, 1.52), (-.30, -1, .06), -4)
     q = esconde(perno(2.0, 7.0, .25, m, 5.2, 3.0, 1.26, N=60)); c = saca(q); apunta(c, (7.4, 12.5, 1.52), (-1, .35, 0), 20); c = saca(q); apunta(c, (-5.6, 17, 1.52), (.5, 1, 0), 10)
     ambiente("studio.exr", .14, 40, fondo="#050506", sat=.4)
     softbox((-12, .2, 7.5), (0, -1, 1.6), 3.4, 6, 46, (1, .965, .93)); softbox((9, -1.0, 4.5), (0, -1, 1.4), 1.6, 9, 20, (.84, .92, 1)); softbox((-2, 15, 12), (0, 4, 1), 22, 4, 6); softbox((-16.5, -30, 6), (0, -1, 1.6), 9, 12, 1.5, (.92, .96, 1), solo_brillo=True)
@@ -52,7 +52,7 @@ def rosca_gruesa_fina():   # 1/2-13 UNC contra 1/2-20 UNF, en negro sobre claro 
 
 @escena
 def como_pedir():   # los cinco datos en una sola foto
-    m = zincado(rayado=.4, golpe=.08, grano=.08); MR = [("8.8", .36, 0, -.10, 0), ("M G", .135, 0, .245, 0)]; ciclorama("#c60305", .62, 30, 12)
+    m = zincado(rayado=.4, golpe=.08, grano=.08); MR = [("8.8", .36, 0, -.10, 0), ("MG", .262, 0, .236, 0)]; ciclorama("#c60305", .62, 30, 12)
     p = perno(1.6, 7.6, .20, m, 5.0, 2.4, 1.0, N=170); p.location = (-1.0, 0, 1.0); p.rotation_euler = (rad(180), 0, rad(14))
     q = perno(1.6, 7.6, .20, m, 5.0, 2.4, 1.0, MR, alto=.032, N=150); apunta(q, (2.55, -1.2, 1.2), (-.34, -1, .02), -4)
     o = esconde(perno(1.6, 7.6, .20, m, 5.0, 2.4, 1.0, N=48))

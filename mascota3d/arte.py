@@ -32,6 +32,10 @@ def nubes(a, cruces=((.600, .264), (.9025, .250), (.748, .365))):   # las mancha
     for x, y in cruces: m = m * (1 - w * np.clip((72 - np.hypot(X - x * W, Y - y * H)) / 26, 0, 1))
     m = m[..., None].astype(np.float32); l = a.mean(-1, keepdims=True); c = a - l; b = borra(np.concatenate([c * m, m], -1), 90); s = b[..., :3] / np.maximum(b[..., 3:], .04)
     t = borra(np.concatenate([l * m, m], -1), 26); q = m * (np.clip((.31 - Y / H) / .06, 0, 1))[..., None]; l = l + (t[..., :1] / np.maximum(t[..., 1:], .04) - l) * q * np.clip((m - .55) / .4, 0, 1); return l + c + (s - c) * m * .94
+def tarde(a, k0=.88, cielo=(1.045, .994, .957), piso=(1.03, .998, .972)):   # paleta oficial en la foto de la iglesia: lo lila del cielo pasa a crema y el adoquín rosado a gris tibio
+    Y = (np.mgrid[0:H, 0:W][0] / H).astype(np.float32); mx, mn = a.max(-1), a.min(-1); c = mx - mn; q = c + 1e-5; r, g, b = a[..., 0], a[..., 1], a[..., 2]; h = np.where(mx == r, ((g - b) / q) % 6, np.where(mx == g, (b - r) / q + 2, (r - g) / q + 4)) * 60; s = c / (mx + 1e-5)
+    l = (a @ np.array([.30, .59, .11], np.float32))[..., None]; k = np.clip((h - 225) / 20, 0, 1) * np.clip((.24 - s) / .10, 0, 1) * np.clip((.66 - Y) / .04, 0, 1); o = a + (l * np.array(cielo, np.float32) - a) * (k0 * k)[..., None]
+    d = np.minimum(h, 360 - h); k = np.maximum(np.clip((34 - d) / 12, 0, 1), np.clip((h - 225) / 20, 0, 1)) * np.clip((.34 - s) / .10, 0, 1) * np.clip((Y - .625) / .03, 0, 1); return o + (l * np.array(piso, np.float32) - o) * (k0 * k)[..., None]
 def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arriba=0, abajo=0, claro=False, grano=.0052, flores=False):
     Y, X = np.mgrid[0:H, 0:W].astype(np.float32); s = a * a * (3 - 2 * a); a = a + (s - a) * contraste   # curva suave
     if brillo: l = np.clip((a - .72) / .28, 0, 1); a = 1 - (1 - a) * (1 - brillo * np.clip(borra(l, 14) * .55 + borra(l, 60) * .9, 0, 1))   # el resplandor de un lente real
@@ -40,7 +44,7 @@ def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arr
     v = arriba * np.clip(1 - Y / H / .46, 0, 1) ** 1.2 + abajo * np.clip((Y / H - .76) / .16, 0, 1) ** 1.3; v = np.clip(v, 0, 1)[..., None]; a = a * (1 - v) + (np.array([.96, .96, .955], np.float32) if claro else a * .10 + .010) * v
     a = np.clip(a, 0, 1)
     if flores: a = nubes(sin_lila(tinte(a, 300, 0, 42)))
-    a = marca(a if flores else acero(a)); a = a + (a - gauss(a, 1.1)) * .55
+    a = tarde(marca(a)) if flores else marca(acero(a)); a = a + (a - gauss(a, 1.1)) * .55
     n = gauss(np.random.RandomState(7).normal(0, 1, (H, W)).astype(np.float32), .55); l = a.mean(-1); return np.clip(a + (n * grano * 2.1 * (.35 + 2.6 * l * (1 - l)))[..., None], 0, 1)
 
 # ---------- letras ----------

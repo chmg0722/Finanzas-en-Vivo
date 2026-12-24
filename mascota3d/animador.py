@@ -9,9 +9,9 @@ def neutro(a,k=1.0):
     if isinstance(a,Image.Image): return Image.fromarray(neutro(np.array(a).astype("float32")).clip(0,255).astype("uint8"),a.mode)
     r,b=a[...,0],a[...,2]; m=(np.clip((b-r-1)/6,0,1)*np.clip((b-a[...,1]+4)/6,0,1)*k)[...,None]; g=(a[...,:3]@np.array((.30,.59,.11),"float32"))[...,None]; a[...,:3]=a[...,:3]*(1-m)+g*m; return a
 def foto_marca(im,chispas=None):
-    """Foto en la paleta: casi en blanco y negro, con el rojo oficial y las chispas en su color. chispas: (x0,y0,x1,y1) donde lo amarillo no es chispa; sin eso, la foto no tiene chispas"""
+    """Foto en la paleta: casi en blanco y negro, con el rojo oficial y las chispas en su color; la piel nunca se pinta de rojo. chispas: (x0,y0,x1,y1) donde lo amarillo no es chispa; sin eso, la foto no tiene chispas"""
     a=np.array(im.convert("RGB")).astype("float32"); r,g,b=a[...,0],a[...,1],a[...,2]; mx=a.max(-1); mn=a.min(-1); s=(mx-mn)/np.maximum(mx,1); L=a@np.array((.30,.59,.11),"float32")
-    rojo=np.clip((s-.42)/.18,0,1)*np.clip(1-(np.abs(g-b)/np.maximum(mx-mn,1)-.16)/.12,0,1)*np.clip((r-np.maximum(g,b))/30,0,1); ch=np.clip((mx-185)/45,0,1)*np.clip((r-b-40)/45,0,1)*np.clip((g/np.maximum(r,1)-.42)/.12,0,1)
+    rojo=np.clip((s-.62)/.12,0,1)*np.clip(1-(np.abs(g-b)/np.maximum(mx-mn,1)-.08)/.06,0,1)*np.clip((r-np.maximum(g,b))/30,0,1); ch=np.clip((mx-185)/45,0,1)*np.clip((r-b-40)/45,0,1)*np.clip((g/np.maximum(r,1)-.42)/.12,0,1)
     if chispas: x0,y0,x1,y1=chispas; ch[y0:y1,x0:x1]=0
     else: ch=ch*0
     k=np.maximum(rojo,ch); k=(.20+.80*k)[...,None]; o=L[...,None]*(1-k)+a*k; v=np.clip(L*1.02,0,255)[...,None]*np.array((1.0,.10,.09),"float32")*1.9; q=(rojo*.55)[...,None]; return Image.fromarray(np.clip(o*(1-q)+np.minimum(v,235)*q,0,255).astype("uint8"))

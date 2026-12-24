@@ -102,7 +102,10 @@ def relieve(marcas, s, px=900):
     for t, tam, x, y, g in marcas:
         q = Image.new("L", (px, px), 0); d = ImageDraw.Draw(q)
         if t == "raya": w = tam * px; d.rounded_rectangle((px / 2 - w / 2, px / 2 - px * .016, px / 2 + w / 2, px / 2 + px * .016), px * .014, fill=255)
-        else: f = ImageFont.truetype(str(AQUI / "fuentes/Archivo.ttf"), int(tam * px)); f.set_variation_by_axes([720, 100]) if False else None; d.text((px / 2, px / 2), t, font=_fuente(int(tam * px), 640, 96), fill=255, anchor="mm")
+        elif t == "MG":   # el emblema del logo oficial; tam es el ancho
+            from personaje import MG_
+            e = 4; Q = Image.new("L", (px * e, px * e), 0); k_ = tam * px * e / 1051; cy = (min(v for _, v in MG_) + max(v for _, v in MG_)) / 2; ImageDraw.Draw(Q).polygon([(px * e / 2 + (u - 605.5) * k_, px * e / 2 + (v - cy) * k_) for u, v in MG_], fill=255); q = Q.resize((px, px), Image.LANCZOS)
+        else: d.text((px / 2, px / 2), t, font=_fuente(int(tam * px), 640, 96), fill=255, anchor="mm")
         q = q.rotate(g, Image.BICUBIC); im.paste(255, (int(x * px), int(-y * px)), q)
     return np.asarray(im.filter(ImageFilter.GaussianBlur(px * .0055)), float) / 255
 def _fuente(tam, peso, ancho):
