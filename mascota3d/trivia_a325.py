@@ -12,7 +12,7 @@ def medio(fr,v):
         if v<T(49): p=1-inq((v-T(49)+.25)/.2); n=int(round(8000*ease((v-T(43))/1.0),-2)); txt(fr,f"+{n} kg",X0,315,ar(170,66,900),WHITE,expo((v-T(43)+.1)/.5)*p); txt(fr,"por cm²",X0+ANCHO,385,ar(76,88,700),MUTE,expo((v-T(41)+.1)/.5)*p,"rs")
         else: titular(fr,v,T,T(49),b-.2,[("¿Cómo se reconoce?",49)],325,118,(51,))
         u=v-T(54)
-        if 0<u and v<b-.2: d=ImageDraw.Draw(fr); g=360*expo(u/.7); cx,cy=486,742; d.arc((cx-215,cy-95,cx+215,cy+95),-100,-100+g,fill=ACC,width=11)
+        if 0<u and v<b-.2: d=ImageDraw.Draw(fr); g=360*expo(u/.7); cx,cy=489,716; d.arc((cx-215,cy-95,cx+215,cy+95),-100,-100+g,fill=ACC,width=11)
 clip=lambda x:min(1,max(0,x))
 carga(HERE/"piezas-a325",3,([("¿Para qué sirve",0),("un tornillo A325?",3)],150,(5,)),("¿Para qué sirve el A325?",(4,)),["Estructuras de acero","Armar una silla","Colgar un cuadro"],0,[(30,"explica"),(40,"senala"),(49,"piensa"),(52,"pulgar")],medio,heroe,None,(33,38,44),[("golpe",31,.35),("clink",33,.2),("clink",34,.1),("clink",35,.1),("recibe",40),("recibe",49),("logo",54)])
 if __name__=="__main__": produce(sys.argv[1],sys.argv[2] if len(sys.argv)>2 else None)
