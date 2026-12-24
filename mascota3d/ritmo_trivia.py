@@ -1,6 +1,6 @@
-"""Voz y música de la trivia. Uso: python3 ritmo_trivia.py"""
-import json,subprocess,wave,pathlib,numpy as np
-H=pathlib.Path(__file__).resolve().parent; N=H/"piezas-trivia"; V=H/"piezas"; SR=44100; VEL=1.10; MAXP=.17
+"""Voz y música de la trivia. Uso: python3 ritmo_trivia.py [CARPETA]"""
+import sys,json,subprocess,wave,pathlib,numpy as np
+H=pathlib.Path(__file__).resolve().parent; N=H/(sys.argv[1] if len(sys.argv)>1 else "piezas-trivia"); V=H/"piezas"; SR=44100; VEL=1.10; MAXP=.17
 def dec(p,c,af="anull"): return np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",str(p),"-af",af,"-f","f32le","-ac",str(c),"-ar",str(SR),"-"],capture_output=True).stdout,"f4").reshape(-1,c).copy()
 def wav(p,y): o=wave.open(str(p),"wb"); o.setparams((y.shape[1],2,SR,0,"NONE","")); o.writeframes((np.clip(y,-1,1)*32767).astype("<i2").tobytes())
 x=dec(N/"voz.mp3",1,f"atempo={VEL}")[:,0]; al=json.load(open(N/"voz.json"))["alignment"]; C=[]; tag=False
