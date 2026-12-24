@@ -36,7 +36,9 @@ def tarde(a, k0=.88, cielo=(1.045, .994, .957), piso=(1.03, .998, .972)):   # pa
     Y = (np.mgrid[0:H, 0:W][0] / H).astype(np.float32); mx, mn = a.max(-1), a.min(-1); c = mx - mn; q = c + 1e-5; r, g, b = a[..., 0], a[..., 1], a[..., 2]; h = np.where(mx == r, ((g - b) / q) % 6, np.where(mx == g, (b - r) / q + 2, (r - g) / q + 4)) * 60; s = c / (mx + 1e-5)
     l = (a @ np.array([.30, .59, .11], np.float32))[..., None]; k = np.clip((h - 225) / 20, 0, 1) * np.clip((.24 - s) / .10, 0, 1) * np.clip((.66 - Y) / .04, 0, 1); o = a + (l * np.array(cielo, np.float32) - a) * (k0 * k)[..., None]
     d = np.minimum(h, 360 - h); k = np.maximum(np.clip((34 - d) / 12, 0, 1), np.clip((h - 225) / 20, 0, 1)) * np.clip((.34 - s) / .10, 0, 1) * np.clip((Y - .625) / .03, 0, 1); return o + (l * np.array(piso, np.float32) - o) * (k0 * k)[..., None]
-def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arriba=0, abajo=0, claro=False, grano=.0052, flores=False):
+def madera(a, tono=21, k=.72):   # la madera café rojiza no es el rojo de la marca: sus vetas se acercan a un solo tono (lo claro, como las virutas, no se toca)
+    mx, mn = a.max(-1), a.min(-1); q = mx - mn; h = 60 * (a[..., 1] - a[..., 2]) / (q + 1e-5); m = k * np.clip((q / (mx + 1e-5) - .30) / .10, 0, 1) * (a[..., 0] >= mx - 1e-6) * np.clip((46 - np.abs(h - tono)) / 10, 0, 1) * np.clip((.56 - mx) / .08, 0, 1); n = np.stack([mx, mn + q * tono / 60, mn], -1); return a + (n - a) * m[..., None]
+def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arriba=0, abajo=0, claro=False, grano=.0052, flores=False, veta=False):
     Y, X = np.mgrid[0:H, 0:W].astype(np.float32); s = a * a * (3 - 2 * a); a = a + (s - a) * contraste   # curva suave
     if brillo: l = np.clip((a - .72) / .28, 0, 1); a = 1 - (1 - a) * (1 - brillo * np.clip(borra(l, 14) * .55 + borra(l, 60) * .9, 0, 1))   # el resplandor de un lente real
     g = a.mean(-1, keepdims=True); a = g + (a - g) * satura; a = a * np.array([1 + calido, 1, 1 - calido], np.float32)
@@ -44,7 +46,7 @@ def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arr
     v = arriba * np.clip(1 - Y / H / .46, 0, 1) ** 1.2 + abajo * np.clip((Y / H - .76) / .16, 0, 1) ** 1.3; v = np.clip(v, 0, 1)[..., None]; a = a * (1 - v) + (np.array([.96, .96, .955], np.float32) if claro else a * .10 + .010) * v
     a = np.clip(a, 0, 1)
     if flores: a = nubes(sin_lila(tinte(a, 300, 0, 42)))
-    a = tarde(marca(a)) if flores else marca(acero(a)); a = a + (a - gauss(a, 1.1)) * .55
+    a = tarde(marca(a)) if flores else madera(acero(a)) if veta else marca(acero(a)); a = a + (a - gauss(a, 1.1)) * .55
     n = gauss(np.random.RandomState(7).normal(0, 1, (H, W)).astype(np.float32), .55); l = a.mean(-1); return np.clip(a + (n * grano * 2.1 * (.35 + 2.6 * l * (1 - l)))[..., None], 0, 1)
 
 # ---------- letras ----------
@@ -117,9 +119,9 @@ P = dict(
  ingenieria=dict(a="03-04-ingenieria", tema="o", tam=150, titulo="De la idea<br>a la obra.", sub="Feliz Día Mundial de la Ingeniería.", donde=B(404), pie=N, rev=dict(brillo=.24, abajo=.35)),
  mujer=dict(a="03-08-dia-de-la-mujer", tema="r", tam=138, titulo="Ellas también<br>construyen el país.", sub="8 de marzo, Día de la Mujer.", donde=B(388), pie=N, rev=dict(contraste=.20, arriba=.18, abajo=.18)),
  arandela_=dict(a="03-12-arandela", tema="o", tam=152, titulo="¿Con arandela<br>o sin ella?", extra=sincon, rev=dict(contraste=.18, abajo=.60)),
- carpinteros=dict(a="03-19-san-jose", tema="o", tam=152, titulo="¡Feliz día,<br>carpinteros!", pie=N, rev=dict(contraste=.18, brillo=.08, abajo=.25)),
+ carpinteros=dict(a="03-19-san-jose", tema="o", tam=152, titulo="¡Feliz día,<br>carpinteros!", pie=N, rev=dict(contraste=.18, brillo=.08, abajo=.25, veta=True)),
  semana_santa=dict(a="03-24-semana-santa", tema="c", tam=140, titulo="Bendecida<br>Semana Santa.", pie=N, rev=dict(contraste=.14, brillo=.08, vineta=.05, flores=True)),
- rosca_gruesa_fina=dict(a="03-31-unc-y-unf", tema="c", tam=142, titulo="¿Rosca gruesa<br>o rosca fina?", extra=hilos, rev=dict(contraste=.22, brillo=.04)))
+ rosca_gruesa_fina=dict(a="03-31-unc-y-unf", tema="c", tam=142, titulo="¿Rosca gruesa<br>o rosca fina?", sub="En un tornillo de 1/2 pulgada.", donde=B(394), extra=hilos, rev=dict(contraste=.22, brillo=.04)))
 def pieza(n, fotos, sale):
     p = P[n]; j = pathlib.Path(fotos) / f"{n}.json"; pt = json.loads(j.read_text()) if j.exists() else {}; r = dict(p.get("rev", {})); a = revelado(abre(pathlib.Path(fotos) / f"{n}.png"), **r); l = letras(p, pt, n); al = l[..., 3:]; a = a * (1 - al) + l[..., :3] * al
     f = pathlib.Path(sale) / f"2027-{p['a']}.jpg"; Image.fromarray((a * 255 + .5).astype("uint8")).save(f, quality=95, subsampling=0, optimize=True); return f.name

@@ -4,7 +4,7 @@ import bpy, math, os, pathlib, random
 import numpy as np
 from mathutils import Vector, Matrix
 AQUI = pathlib.Path(__file__).resolve().parent
-INS = pathlib.Path(os.environ.get("INSUMOS", "/tmp/claude-0/s/449254629112/scratchpad"))
+INS = pathlib.Path(os.environ.get("INSUMOS", AQUI / "insumos"))
 rad = math.radians
 
 def limpio():
