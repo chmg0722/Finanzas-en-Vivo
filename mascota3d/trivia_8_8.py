@@ -3,7 +3,9 @@ from animador import *
 import random
 N=HERE/"piezas-trivia"; CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); T=lambda i:WD[i][1]
 OFF=.10; VEND=26.94; DUR=30.0; MUS=27.27; BEAT=.4225*.9425*DUR/MUS
-VERDE=(38,196,104); CAB=[rgba(p) for p in sorted(N.glob("cabeza/c*.png"))]; LEN=rgba(N/"lentes_solos.png")
+VERDE=(38,196,104); CAB=[rgba(p) for p in sorted(N.glob("cabeza/c*.png"))]
+def _luz(im): a=np.array(im).astype(float); a[...,:3]=np.clip((a[...,:3]/255)**1.12*1.55,0,1)*255; return Image.fromarray(a.astype("uint8"),"RGBA")
+CAB=[_luz(c) for c in CAB]; LEN=rgba(N/"lentes_solos.png")
 #  (desde, pose)
 SEG=[(0,"piensa"),(T(29)-.06,"celebra"),(T(32)-.05,"explica"),(T(46)-.05,"principal"),(T(59)-.05,"celular"),(T(65)-.05,"lentes")]
 def lentes(v):
@@ -29,7 +31,7 @@ def encabezado(fr,v):
 def cabeza(fr,v):
     o=ease((v-T(13)+.2)/.35)
     if o>=1: return
-    i=min(len(CAB)-1,int(max(0,v+OFF)*FPS*.9)); s=.86*(.75+.25*suave((v+OFF)/.7))*(1+.02*math.sin(v*2.2)); pega(fr,CAB[i],640+o*900,990,s,1)
+    i=min(len(CAB)-1,int(max(0,v+OFF)*FPS*.9)); s=.98*(.94+.06*suave((v+OFF)/.7))*(1+.02*math.sin(v*2.2)); pega(fr,CAB[i],700+o*900,1000,s,1)
 OP=[("A","El tamaño",13),("B","La resistencia",16),("C","Lo que cuesta en dólares",19)]
 def opcion(l,tx,est,al):
     w,h=ANCHO,132; im=pastilla(w,h,{0:(38,41,45,238),1:VERDE+(255,),2:(38,41,45,238)}[est],30); d=ImageDraw.Draw(im); b=pastilla(96,96,(255,255,255,255) if est!=2 else (90,94,99,255),24); im.alpha_composite(b,(18,18)); d.text((66,68),l,font=ar(70,80,900),fill=(21,128,66) if est==1 else (24,26,28),anchor="mm"); d.text((144,68),tx,font=ar(62,90,700),fill=WHITE if est!=2 else (130,134,139),anchor="lm")
@@ -95,7 +97,7 @@ def comenta(fr,v):
     for i in range(9):
         a=T(60)+.24*i; u=v-a
         if u<=0: continue
-        k=(0,3,1,0,3,2,3,0,3)[i]; pega(fr,BU[k],800+70*math.sin(i*2.1+u*2)+(-60 if i%2 else 30),1080-430*(1-math.exp(-u*1.1)),back(u/.3),max(0,min(1,(2.1-u)/.6))*o)
+        k=(0,3,1,0,3,2,3,0,3)[i]; pega(fr,BU[k],(905,700,960,790,860,640,930,740,880)[i]+26*math.sin(i*2.1+u*2),1120-290*(1-math.exp(-u*1.3)),back(u/.3),max(0,min(1,(1.5-u)/.5))*o)
 def cierre(fr,v):
     u=v-VEND-.08
     if u<0: return
