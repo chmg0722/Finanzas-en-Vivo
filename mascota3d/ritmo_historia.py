@@ -1,7 +1,7 @@
 """Voz de un episodio contado: recorta silencios y deja pausas a gusto.
-Uso: python3 ritmo_historia.py CARPETA. En la carpeta van voz.mp3, voz.json y pausas.json: [[palabra, n-ésima vez, segundos de pausa antes], ...]"""
+Uso: python3 ritmo_historia.py CARPETA [velocidad 1.10] [silencio máximo .17]. En la carpeta van voz.mp3, voz.json y pausas.json: [[palabra, n-ésima vez, segundos de pausa antes], ...]"""
 import sys,json,subprocess,wave,pathlib,numpy as np
-N=pathlib.Path(__file__).resolve().parent/sys.argv[1]; SR=44100; VEL=1.10; MAXP=.17
+N=pathlib.Path(__file__).resolve().parent/sys.argv[1]; SR=44100; VEL=float(sys.argv[2]) if len(sys.argv)>2 else 1.10; MAXP=float(sys.argv[3]) if len(sys.argv)>3 else .17
 x=np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",str(N/"voz.mp3"),"-af",f"atempo={VEL}","-f","f32le","-ac","1","-ar",str(SR),"-"],capture_output=True).stdout,"f4").copy()
 al=json.load(open(N/"voz.json"))["alignment"]; C=[]; tag=False
 for c,a,b in zip(al["characters"],al["character_start_times_seconds"],al["character_end_times_seconds"]):
