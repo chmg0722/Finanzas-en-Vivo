@@ -13,6 +13,8 @@ hoja.save(O/f"{v.stem}-cuadros.jpg",quality=90)
 Guion que dice la mascota:
 {guion}
 
+Colores oficiales de la marca: rojo #BB0101, negro #14161A y blanco, con grises de apoyo. El verde solo marca la respuesta correcta. No proponga otros colores.
+
 Dígame, con el segundo exacto y de lo más importante a lo menos importante:
 1. Errores técnicos sobre tornillos, normas o números.
 2. Faltas de ortografía o frases que no suenen naturales en Costa Rica (se trata de usted).

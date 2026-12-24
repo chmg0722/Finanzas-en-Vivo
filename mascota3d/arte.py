@@ -19,13 +19,19 @@ def borra(a, r):   # desenfoque grande: se hace en chico
 def marca(a):   # los rojos de la foto caen en el rojo oficial; la transición es larga para que el casco conserve su volumen y sus brillos
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; mx, mn = a.max(-1), a.min(-1); c = mx - mn; s = c / (mx + 1e-5); h = np.where(r >= mx - 1e-6, 60 * (g - b) / (c + 1e-5), 99.)
     k = np.clip((s - .36) / .60, 0, 1); k = k * k * (3 - 2 * k) * np.clip((11 - np.abs(h - 2)) / 4, 0, 1); f = lambda v: v * (1 - .92 * k); R = np.where(r > .72, r - (r - .72) * .45 * k, r); return np.stack([R, f(g), f(b)], -1)
-def acero(a, k=.85):   # el azul de las sombras y los reflejos vuelve a gris: los neutros de la marca no son azules
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.clip((b - r) / .02, 0, 1) * np.clip((b - g + .012) / .02, 0, 1) * k; l = (a @ np.array([.30, .59, .11], np.float32))[..., None]; return a + (l - a) * m[..., None]
+def acero(a, k=.85):   # el azul de las sombras y los reflejos vuelve a gris: los neutros de la marca no son azules (un azul de verdad, como la pintura del grado 36, no se toca)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.clip((b - r) / .02, 0, 1) * np.clip((b - g + .012) / .02, 0, 1) * k * np.clip((.42 - (b - np.minimum(r, g)) / (b + 1e-5)) / .12, 0, 1); l = (a @ np.array([.30, .59, .11], np.float32))[..., None]; return a + (l - a) * m[..., None]
 def tinte(a, de, a_, ancho=26, smin=.28, gris=0):   # gira un tono a otro (veranera morada a roja) y conserva la luz de cada hoja
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; mx, mn = a.max(-1), a.min(-1); c = mx - mn; q = c + 1e-5; h = np.where(mx == r, ((g - b) / q) % 6, np.where(mx == g, (b - r) / q + 2, (r - g) / q + 4)) * 60; s = c / (mx + 1e-5)
     k = np.clip((ancho - np.abs((h - de + 180) % 360 - 180)) / 9, 0, 1) * np.clip((s - smin) / .14, 0, 1); x = 1 - abs((a_ / 60) % 2 - 1); n = np.stack([mx, mn + c * x * .5, mn + c * .10], -1); return a * (1 - k[..., None]) + n * k[..., None]
 def sin_lila(a, k0=.45):   # el lila del atardecer se vuelve gris y rosado suave
     mx, mn = a.max(-1), a.min(-1); c = mx - mn; q = c + 1e-5; r, g, b = a[..., 0], a[..., 1], a[..., 2]; h = np.where(mx == r, ((g - b) / q) % 6, np.where(mx == g, (b - r) / q + 2, (r - g) / q + 4)) * 60; k = k0 * np.clip((58 - np.abs(h - 292)) / 20, 0, 1) * np.clip((.55 - c / (mx + 1e-5)) / .15, 0, 1); l = (a @ np.array([.30, .59, .11], np.float32))[..., None]; return a + (l + (mx - l[..., 0])[..., None] * .35 - a) * k[..., None]
+def nubes(a, cruces=((.600, .264), (.9025, .250), (.748, .365))):   # las manchas naranja del cielo se funden con el atardecer; las cruces de la iglesia no se tocan
+    Y, X = np.mgrid[0:H, 0:W].astype(np.float32); mx, mn = a.max(-1), a.min(-1); m = np.clip((mx - .70) / .10, 0, 1) * np.clip((.50 - (mx - mn) / (mx + 1e-5)) / .08, 0, 1) * np.clip((.47 - Y / H) / .10, 0, 1)
+    w = np.clip((a[..., 0] - a[..., 2]) / .09 - .4, 0, 1)
+    for x, y in cruces: m = m * (1 - w * np.clip((72 - np.hypot(X - x * W, Y - y * H)) / 26, 0, 1))
+    m = m[..., None].astype(np.float32); l = a.mean(-1, keepdims=True); c = a - l; b = borra(np.concatenate([c * m, m], -1), 90); s = b[..., :3] / np.maximum(b[..., 3:], .04)
+    t = borra(np.concatenate([l * m, m], -1), 26); q = m * (np.clip((.31 - Y / H) / .06, 0, 1))[..., None]; l = l + (t[..., :1] / np.maximum(t[..., 1:], .04) - l) * q * np.clip((m - .55) / .4, 0, 1); return l + c + (s - c) * m * .94
 def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arriba=0, abajo=0, claro=False, grano=.0052, flores=False):
     Y, X = np.mgrid[0:H, 0:W].astype(np.float32); s = a * a * (3 - 2 * a); a = a + (s - a) * contraste   # curva suave
     if brillo: l = np.clip((a - .72) / .28, 0, 1); a = 1 - (1 - a) * (1 - brillo * np.clip(borra(l, 14) * .55 + borra(l, 60) * .9, 0, 1))   # el resplandor de un lente real
@@ -33,7 +39,7 @@ def revelado(a, contraste=.16, brillo=.10, vineta=.10, calido=0, satura=1.0, arr
     r = np.hypot((X / W - .5) * .9, (Y / H - .5)) / .67; a = a * (1 - vineta * np.clip(r, 0, 1.2) ** 2.6)[..., None]
     v = arriba * np.clip(1 - Y / H / .46, 0, 1) ** 1.2 + abajo * np.clip((Y / H - .76) / .16, 0, 1) ** 1.3; v = np.clip(v, 0, 1)[..., None]; a = a * (1 - v) + (np.array([.96, .96, .955], np.float32) if claro else a * .10 + .010) * v
     a = np.clip(a, 0, 1)
-    if flores: a = sin_lila(tinte(a, 300, 0, 42))
+    if flores: a = nubes(sin_lila(tinte(a, 300, 0, 42)))
     a = marca(a if flores else acero(a)); a = a + (a - gauss(a, 1.1)) * .55
     n = gauss(np.random.RandomState(7).normal(0, 1, (H, W)).astype(np.float32), .55); l = a.mean(-1); return np.clip(a + (n * grano * 2.1 * (.35 + 2.6 * l * (1 - l)))[..., None], 0, 1)
 

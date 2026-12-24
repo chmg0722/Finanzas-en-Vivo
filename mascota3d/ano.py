@@ -59,7 +59,7 @@ def cuenta(fr,v):
         a,b=T(i)-.06,T(i+1)-.08
         if a<=v<b+.16:
             u=v-a; o=1-ease((v-b)/.16); s=(1.55-.55*ease(u/.26))*(1+.05*u); n=int(560*s); f=ar(n,96,900); q=Image.new("RGBA",(1080,980)); d=ImageDraw.Draw(q); d.text((548,502),str(6-i),font=f,fill=(0,0,0,130),anchor="mm"); q=q.filter(ImageFilter.GaussianBlur(14)); d=ImageDraw.Draw(q); d.text((540,490),str(6-i),font=f,fill=WHITE,anchor="mm")
-            r=250+u*330; k=max(0,1-u/.8); d.ellipse((540-r,490-r,540+r,490+r),outline=(222,16,14,int(235*k)),width=13); q.putalpha(q.getchannel("A").point(lambda p:int(p*o*min(1,u/.08)))); fr.paste(q,(0,130),q)
+            r=250+u*330; k=max(0,1-u/.8); d.ellipse((540-r,490-r,540+r,490+r),outline=ACC+(int(235*k),),width=13); q.putalpha(q.getchannel("A").point(lambda p:int(p*o*min(1,u/.08)))); fr.paste(q,(0,130),q)
 def textos(fr,v):
     G=[(0,1,[("¿Listos?",0)],190,(0,)),(6,11,[("¡Feliz",6),("año nuevo,",7),("Costa Rica!",9)],150,(7,8)),(11,18,[("Que el 2027",11),("venga firme...",16)],138,(17,)),(18,20,[("bien",18),("apretado...",19)],150,(19,)),(20,27,[("¡y sin que",20),("le falte",23),("un tornillo!",25)],142,(26,)),(27,32,[("¡Gracias por",27),("construir",29),("con nosotros!",30)],142,(27,)),(32,41,[("De parte de toda",32),("la familia de",36)],112,(37,))]
     for a,b,L,z,h in G: titular(fr,v,T,T(a)-(.1 if a==0 else 0),T(b)-.22,L,236,z,h)
