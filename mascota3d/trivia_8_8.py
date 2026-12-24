@@ -2,7 +2,7 @@
 from animador import *
 import random
 N=HERE/"piezas-trivia"; CH=json.load(open(N/"chars.json")); WD=json.load(open(N/"words.json")); T=lambda i:WD[i][1]
-OFF=.10; VEND=26.94; DUR=30.0; MUS=27.27; BEAT=.4225*.9425*DUR/MUS
+OFF=.10; VEND=CH[-1][2]+.1; DUR=round(VEND+3.06,2); MUS=34.53; BEAT=.4225*.9425*DUR/MUS
 VERDE=(38,196,104); CAB=[rgba(p) for p in sorted(N.glob("cabeza/c*.png"))]
 def _luz(im): a=np.array(im).astype(float); a[...,:3]=np.clip((a[...,:3]/255)**1.12*1.55,0,1)*255; return Image.fromarray(a.astype("uint8"),"RGBA")
 CAB=[_luz(c) for c in CAB]; LEN=rgba(N/"lentes_solos.png")
@@ -113,4 +113,4 @@ def frame(t):
     titular(fr,v,T,T(65),T(67)-.12,[("¡Y sígame!",65)],272,190,(66,)); titular(fr,v,T,T(67),VEND,[("Aquí no falta",68),("ni un tornillo",71)],272,165,(73,))
     cierre(fr,v); return fr
 ev=[("whoosh",.02),("recibe",OFF+T(4)),*[("recibe",OFF+T(i)) for i in(13,16,19)],*[("clink",OFF+T(i)) for i in(26,27,28)],("logo",OFF+T(30)-.05),("lluvia",OFF+T(29)+.15),("whoosh",OFF+T(32)-.15),("whoosh",OFF+T(46)-.15),*[("recibe",OFF+T(43)+.18*i) for i in range(4)],("whoosh",OFF+T(58)),("whoosh",OFF+T(59)-.15),*[("recibe",OFF+T(60)+.48*i) for i in range(4)],("golpe",OFF+T(69)+.32),("logo",OFF+VEND+.08)]
-if __name__=="__main__": exporta(frame,sys.argv[1],DUR,N/"voz.wav",OFF,HERE/"piezas-pernos/mus.wav",MUS,ev,dict(recibe=.38,golpe=.7,lluvia=.5,whoosh=.35,clink=.45,logo=.6),sys.argv[2] if len(sys.argv)>2 else None)
+if __name__=="__main__": exporta(frame,sys.argv[1],DUR,N/"voz.wav",OFF,N/"mus.wav",MUS,ev,dict(recibe=.38,golpe=.7,lluvia=.5,whoosh=.35,clink=.45,logo=.6),sys.argv[2] if len(sys.argv)>2 else None)

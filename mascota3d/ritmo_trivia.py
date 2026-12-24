@@ -23,8 +23,10 @@ while i<len(q):
     d=(j-i)*.01
     if d>MAXP:
         a,b=i*.01,j*.01; pausa=MAXP
-        if W[i3][1]-.25<a<W[iB][1]: pausa=.42           # cuenta regresiva con aire
-        if abs(b-W[iB][1])<.35: pausa=.50
+        if abs(b-W[i3][1])<.30: pausa=.95                 # tiempo para leer las opciones
+        elif W[i3][1]-.10<a<W[iB][1]: pausa=1.0          # cuenta regresiva con aire
+        if abs(b-W[iB][1])<.35: pausa=1.0
+        if abs(b-W[iB+3][1])<.30: pausa=1.15             # la respuesta se queda en pantalla
         if i==0: pausa=.08
         if j>=len(q): pausa=.25
         if abs(d-pausa)>.02: ed.append((a,b,pausa))
@@ -41,5 +43,13 @@ def m1(t):
         if t>=b-.05: s+=d-(b-a)
         elif t>a: return a+s+min(t-a,d)
     return t+s
-json.dump([(c,round(m1(a),3),round(m1(b),3)) for c,a,b in C],open(N/"chars.json","w")); W=[(w,round(m1(t),3)) for w,t in W]; json.dump(W,open(N/"words.json","w")); y*=.13/np.sqrt((y[np.abs(y)>.02]**2).mean()); wav(N/"voz.wav",y[:,None])
+en=lambda t:next((b for a,b,d in ed if a+.02<t<b),t)   # si la palabra cae en un silencio, empieza donde vuelve la voz
+C=[(c,round(m1(a),3),round(m1(b),3)) for c,a,b in C]; W=[(w,round(m1(en(t)),3)) for w,t in W]
+t0=W[iB+3][1]; g=np.arange(t0-.22,t0+.03,.005); cor=float(min(g,key=lambda t:np.abs(y[int((t-.012)*SR):int((t+.012)*SR)]).mean())); EX=1.0   # la respuesta se queda en pantalla
+A,B=y[:int(cor*SR)].copy(),y[int(cor*SR):].copy(); A[-300:]*=np.linspace(1,0,300); B[:300]*=np.linspace(0,1,300); y=np.concatenate([A,np.zeros(int(EX*SR),"f4"),B])
+mv=lambda t:round(t+EX,3) if t>=t0-.03 else t
+C=[(c,mv(a),mv(b) if a>=t0-.03 else min(b,cor)) for c,a,b in C]; W=[(w,mv(t)) for w,t in W]; json.dump(W,open(N/"words.json","w")); json.dump(C,open(N/"chars.json","w")); y*=.13/np.sqrt((y[np.abs(y)>.02]**2).mean()); wav(N/"voz.wav",y[:,None])
 print("voz",len(y)/SR); print([(i,)+w for i,w in enumerate(W)])
+# música: repite cuatro compases más que la del anuncio de pernos
+z=dec(H/"piezas-pernos/mus.wav",2); L=7.264; a=6.0; i=int(a*SR); j=int((a+L)*SR); h=int(.03*SR); q=np.linspace(0,1,h)[:,None]
+M=np.concatenate([z[:j],z[j:j+h]*(1-q)+z[i:i+h]*q,z[i+h:]]); wav(N/"mus.wav",M); print("música",len(M)/SR)
