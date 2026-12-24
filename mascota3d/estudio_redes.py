@@ -1,12 +1,12 @@
 """Estudio de redes: qué publicar en cada una, qué se comparte y cómo verse profesional. Láminas de 1080 x 1344 para leer en el celular.
-Uso: python3 estudio_redes.py CARPETA_FOTOS CARPETA_ICONOS     (las fotos salen de fotos3d.py; los íconos, del paquete simple-icons, licencia CC0)"""
+Uso: python3 estudio_redes.py CARPETA_FOTOS     (las fotos salen de fotos3d.py; los íconos de insumos/iconos son del paquete simple-icons, licencia CC0)"""
 import html, pathlib, re, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 from paleta import ACERO, CLARO, GRIS, NEGRO, ROJO
 from perfil import foto
 AQUI = pathlib.Path(__file__).resolve().parent; PUB = AQUI / "publicar"; IM = PUB / "plan-2027/imagenes"; LG = AQUI / "logo-nuevo"; SALE = PUB / "estudio-de-redes.pdf"
-FOTOS, ICONOS = map(pathlib.Path, sys.argv[1:3]); TM = pathlib.Path(tempfile.mkdtemp()); E = html.escape
+FOTOS = pathlib.Path(sys.argv[1]); ICONOS = pathlib.Path(__file__).resolve().parent / "insumos/iconos"; TM = pathlib.Path(tempfile.mkdtemp()); E = html.escape
 def mini(f, w):   # copia liviana para que el PDF abra rápido
     i = Image.open(f).convert("RGB"); q = TM / f"{f.stem}-{w}.jpg"; i.resize((w, round(i.height * w / i.width)), Image.LANCZOS).save(q, quality=90, subsampling=0); return q.as_uri()
 def logo(n, w): i = Image.open(LG / f"{n}.png"); q = TM / f"{n}-{w}.png"; i.resize((w, round(i.height * w / i.width)), Image.LANCZOS).save(q); return q.as_uri()
@@ -171,5 +171,5 @@ h1{{font-size:76px;line-height:1;font-weight:790;font-stretch:96%;letter-spacing
 .fs{{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;column-gap:44px}}.fs a{{border-top:2px solid {GRIS};padding:14px 0 15px;font-size:25px;line-height:1.24;font-weight:560;white-space:nowrap}}"""
 q = TM / "estudio.html"; q.write_text(f'<!doctype html><html lang="es"><meta charset="utf-8"><title>Estudio de redes · Tornillos MG</title><style>{CSS}</style>' + "".join(f'<section class="p {c}">{x}</section>' for c, x in P))
 subprocess.run(["/opt/pw-browsers/chromium", "--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files", f"--print-to-pdf={SALE}", q.as_uri()], check=True, stderr=subprocess.DEVNULL)
-if len(sys.argv) > 3: pathlib.Path(sys.argv[3]).write_text(q.read_text())
+if len(sys.argv) > 2: pathlib.Path(sys.argv[2]).write_text(q.read_text())
 print(len(P), "láminas,", round(SALE.stat().st_size / 1e6, 1), "MB")

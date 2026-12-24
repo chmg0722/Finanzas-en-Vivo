@@ -16,7 +16,7 @@ def saca(e, *a, **k):   # copia visible de un original escondido
 def ciclorama(color, rug=.75, y=26, r=10, ancho=160, z=0, grano=.03, frente=-60, alto=90):   # fondo infinito de estudio
     M = Mat("ciclorama"); c = lin(color) if isinstance(color, str) else color; v = M.coord(); M.set(color=c, rug=rug, normal=M.relieve(M.ruido(60, 3, .6, 0, v), grano, .01), esp=.25)
     P = [(frente, z)] + [(y - r + r * math.sin(a), z + r - r * math.cos(a)) for a in np.linspace(0, math.pi / 2, 24)] + [(y, z + alto)]; V = [(x, p[0], p[1]) for x in (-ancho / 2, ancho / 2) for p in P]; n = len(P); return malla(V, [(i, n + i, n + i + 1, i + 1) for i in range(n - 1)], M.m, "ciclorama", 80)
-A325 = [("A325", .27, 0, -.15, 0), ("raya", .17, 0, .30, 90), ("raya", .17, -.27, .10, 30), ("raya", .17, .27, .10, -30)]
+A325 = [("A325", .25, 0, .035, 0), ("raya", .15, 0, .36, 90), ("raya", .15, -.312, -.18, 30), ("raya", .15, .312, -.18, -30)]   # tres rayas a 120 grados, como en ASTM F3125
 
 # ------------------------------------------------------------ enseñar
 @escena
